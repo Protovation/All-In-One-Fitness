@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FridgeFit">
+<meta name="theme-color" content="#0a0a0a">
+<title>FridgeFit</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+<style>
+:root{--bg:#0a0a0a;--bg2:#141414;--bg3:#1e1e1e;--bg4:#282828;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);--text:#f2f2f2;--text2:#888;--text3:#444;--green:#a3e635;--green2:rgba(163,230,53,0.12);--blue:#60a5fa;--blue2:rgba(96,165,250,0.12);--orange:#fb923c;--orange2:rgba(251,146,60,0.12);--purple:#c084fc;--purple2:rgba(192,132,252,0.12);--red:#f87171;--red2:rgba(248,113,113,0.12);--yellow:#fbbf24;--yellow2:rgba(251,191,36,0.12);--radius:16px;--radius-sm:10px;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'SF Pro Display','Helvetica Neue',sans-serif;min-height:100dvh;overflow-x:hidden;}
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(14,14,14,0.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+.nav-btn{flex:1;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:9px;font-family:inherit;transition:color 0.15s;}
+.nav-btn.active{color:var(--green);}
+.nav-btn svg{width:19px;height:19px;}
+.page{display:none;min-height:100dvh;padding-bottom:85px;}
+.page.active{display:block;}
+.ph{padding:52px 20px 14px;}
+.ph .pt{font-size:24px;font-weight:700;letter-spacing:-0.5px;}
+.ph .ps{font-size:13px;color:var(--text2);margin-top:3px;}
+.lang-toggle{position:fixed;top:14px;right:20px;z-index:200;display:flex;background:var(--bg3);border-radius:100px;padding:3px;border:1px solid var(--border);}
+.lang-btn{padding:3px 10px;border-radius:100px;border:none;background:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--text2);transition:all 0.15s;}
+.lang-btn.active{background:var(--green);color:#000;}
+.stitle{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;padding:0 20px;margin-bottom:10px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:0 20px 12px;}
+.btn{width:100%;padding:13px;border-radius:var(--radius-sm);border:none;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;margin-bottom:8px;}
+.btn:active{transform:scale(0.98);}
+.btn-p{background:var(--green);color:#000;}
+.btn-p:disabled{background:var(--bg3);color:var(--text3);cursor:not-allowed;transform:none;}
+.btn-g{background:transparent;color:var(--text2);border:1px solid var(--border);}
+.btn-sm{width:auto;padding:8px 14px;font-size:12px;font-weight:600;}
+.btn-o{background:var(--orange2);color:var(--orange);border:1px solid rgba(251,146,60,0.3);}
+.sp{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+@keyframes spin{to{transform:rotate(360deg);}}
+input[type=text],input[type=number],input[type=url],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:14px;color:var(--text);font-family:inherit;outline:none;transition:border-color 0.15s;}
+input:focus,select:focus,textarea:focus{border-color:var(--green);}
+select option{background:var(--bg3);}
+input[type=number]{-moz-appearance:textfield;}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+.mr{display:flex;gap:6px;}
+.mp{flex:1;background:var(--bg3);border-radius:var(--radius-sm);padding:8px 4px;text-align:center;}
+.mv{font-size:14px;font-weight:700;}
+.ml{font-size:9px;color:var(--text2);margin-top:1px;}
+.mp.prot .mv{color:var(--orange);}
+.mp.carb .mv{color:var(--blue);}
+.mp.fat .mv{color:var(--yellow);}
+.mp.kcal .mv{color:var(--green);}
+/* RECIPE CARD */
+.rc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:border-color 0.15s;margin-bottom:12px;}
+.rc:hover{border-color:var(--border2);}
+.rcb{padding:14px;}
+.rt{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.rn{font-size:16px;font-weight:700;letter-spacing:-0.3px;flex:1;padding-right:8px;}
+.rb{font-size:10px;padding:3px 8px;border-radius:100px;font-weight:600;white-space:nowrap;}
+.bp{background:var(--orange2);color:var(--orange);}
+.bpo{background:var(--blue2);color:var(--blue);}
+.bm{background:var(--purple2);color:var(--purple);}
+.ba{background:var(--green2);color:var(--green);}
+.bs{background:var(--yellow2);color:var(--yellow);}
+.rd{font-size:13px;color:var(--text2);line-height:1.4;margin-bottom:12px;}
+.rf{padding:10px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.rt2{font-size:12px;color:var(--text2);}
+.rf-btns{display:flex;gap:6px;}
+.btn-shop{background:var(--green2);border:1px solid rgba(163,230,53,0.25);border-radius:100px;padding:5px 10px;font-size:11px;color:var(--green);font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-track{background:var(--orange2);border:1px solid rgba(251,146,60,0.25);border-radius:100px;padding:5px 10px;font-size:11px;color:var(--orange);font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-shop:hover{background:var(--green);color:#000;}
+.btn-track:hover{background:var(--orange);color:#000;}
+.pwrap{position:relative;}
+.pwrap::after{content:'⭐ Premium';position:absolute;inset:0;background:rgba(10,10,10,0.88);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--green);border-radius:var(--radius);backdrop-filter:blur(3px);}
+/* SCAN */
+.scan-hero{margin:0 20px 16px;background:linear-gradient(135deg,#1a2a0a,#0a1a1a);border:1px solid rgba(163,230,53,0.2);border-radius:var(--radius);overflow:hidden;}
+.spa{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;position:relative;}
+.spa img{width:100%;height:190px;object-fit:cover;display:none;}
+.spa.hp img{display:block;}
+.spa.hp .sh{display:none;}
+.sh{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px;}
+.sh svg{width:42px;height:42px;color:var(--green);opacity:0.6;}
+.sh-t{font-size:14px;font-weight:600;color:var(--green);}
+.sh-s{font-size:12px;color:var(--text2);text-align:center;}
+#fileInput{display:none;}
+.mt{display:flex;gap:7px;padding:0 20px 16px;overflow-x:auto;scrollbar-width:none;}
+.mt::-webkit-scrollbar{display:none;}
+.tc{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;cursor:pointer;min-width:65px;transition:all 0.15s;white-space:nowrap;}
+.tc.active{border-color:var(--green);background:var(--green2);}
+.ti{font-size:17px;}
+.tl{font-size:10px;color:var(--text2);font-weight:500;}
+.tc.active .tl{color:var(--green);}
+.ail{margin:0 20px 16px;background:var(--bg3);border-radius:var(--radius);padding:14px;border:1px solid var(--border);display:none;}
+.aii{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2);}
+.ifd{margin:0 20px 16px;background:var(--bg3);border-radius:var(--radius);padding:12px;border:1px solid var(--border);display:none;}
+.ifh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin-bottom:8px;}
+.itags{display:flex;flex-wrap:wrap;gap:5px;}
+.itag{background:var(--green2);border:1px solid rgba(163,230,53,0.2);border-radius:100px;padding:3px 10px;font-size:12px;color:var(--green);}
+/* VIDEO */
+.vp-wrap{display:flex;gap:6px;margin:0 20px 6px;}
+.vp-wrap input{flex:1;}
+.platforms{display:flex;gap:6px;padding:0 20px 14px;}
+.ptag{background:var(--bg3);border:1px solid var(--border);border-radius:100px;padding:3px 10px;font-size:11px;color:var(--text2);}
+.vr{margin:0 20px 16px;display:none;}
+.vrc{background:var(--bg2);border:1px solid rgba(163,230,53,0.2);border-radius:var(--radius);padding:16px;}
+.vrt{font-size:18px;font-weight:800;letter-spacing:-0.3px;margin-bottom:5px;}
+.vrs{font-size:12px;color:var(--text2);margin-bottom:10px;}
+.note{background:var(--bg3);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text2);line-height:1.5;margin-bottom:12px;border-left:2px solid var(--green);}
+/* BROWSE */
+.bfilter{display:flex;gap:7px;padding:0 20px 14px;overflow-x:auto;scrollbar-width:none;}
+.bfilter::-webkit-scrollbar{display:none;}
+.fc{background:var(--bg3);border:1px solid var(--border);border-radius:100px;padding:5px 12px;font-size:12px;white-space:nowrap;cursor:pointer;transition:all 0.15s;color:var(--text2);}
+.fc.active{background:var(--green2);border-color:var(--green);color:var(--green);}
+/* SEARCH FOOD */
+.search-wrap{padding:0 20px 14px;}
+.search-row{display:flex;gap:8px;}
+.search-row input{flex:1;}
+.food-result{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 20px 12px;display:none;}
+.food-result-name{font-size:16px;font-weight:700;margin-bottom:10px;}
+.food-per{font-size:12px;color:var(--text2);margin-bottom:8px;}
+/* BARCODE */
+.barcode-section{margin:0 20px 14px;}
+.barcode-btn{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.15s;}
+.barcode-btn:hover{border-color:var(--green);}
+.barcode-icon{font-size:24px;}
+.barcode-info .bi-title{font-size:14px;font-weight:600;}
+.barcode-info .bi-sub{font-size:12px;color:var(--text2);}
+#barcodeVideo{width:100%;border-radius:var(--radius-sm);display:none;margin-top:10px;}
+.barcode-result{background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin-top:10px;display:none;}
+#barcodeFileInput{display:none;}
+/* TRACKER */
+.tdate{display:flex;align-items:center;justify-content:space-between;padding:0 20px 14px;}
+.dnav{background:none;border:none;color:var(--text2);cursor:pointer;font-size:22px;padding:4px 10px;}
+.dlabel{font-size:15px;font-weight:600;}
+.kcal-big{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin:0 20px 12px;text-align:center;}
+.kcal-num{font-size:44px;font-weight:800;color:var(--green);letter-spacing:-2px;}
+.kcal-sub{font-size:13px;color:var(--text2);margin-top:2px;}
+.kcal-prog{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-top:12px;}
+.kcal-fill{height:100%;background:linear-gradient(90deg,var(--green),#d9f99d);border-radius:3px;transition:width 0.5s;}
+.mtrackers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 20px 16px;}
+.mtc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.mtv{font-size:20px;font-weight:700;}
+.mtl{font-size:10px;color:var(--text2);margin-top:2px;}
+.pb{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:6px;}
+.pbf{height:100%;border-radius:2px;transition:width 0.5s;}
+.log-form{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 20px 12px;}
+.lft{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.liw{display:flex;flex-direction:column;gap:4px;}
+.lil{font-size:11px;color:var(--text3);}
+.mli{display:flex;flex-direction:column;gap:5px;padding:0 20px;}
+.mli-item{background:var(--bg3);border-radius:var(--radius-sm);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;}
+.mli-name{font-size:14px;font-weight:500;}
+.mli-macros{font-size:11px;color:var(--text2);}
+.mli-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:17px;}
+/* SUPPS */
+.sp-prog{margin:0 20px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.spp-t{font-size:13px;color:var(--text2);margin-bottom:8px;}
+.spb{height:8px;background:var(--bg4);border-radius:4px;overflow:hidden;margin-bottom:6px;}
+.spbf{height:100%;background:linear-gradient(90deg,var(--green),#d9f99d);border-radius:4px;transition:width 0.5s;}
+.supp-form{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 20px 14px;}
+.sft{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.supp-list{padding:0 20px;display:flex;flex-direction:column;gap:8px;}
+.si{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;gap:10px;transition:all 0.15s;}
+.si.taken{border-color:rgba(163,230,53,0.3);background:var(--green2);}
+.sc{width:26px;height:26px;border-radius:50%;border:2px solid var(--border2);background:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.sc.done{background:var(--green);border-color:var(--green);}
+.sin{flex:1;}
+.sn{font-size:15px;font-weight:600;}
+.sd{font-size:12px;color:var(--text2);}
+.ss{font-size:11px;color:var(--green);font-weight:600;}
+.sdel{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;}
+/* SHOP */
+.shophr{display:flex;justify-content:space-between;align-items:center;padding:52px 20px 14px;}
+.shophr .st{font-size:24px;font-weight:700;letter-spacing:-0.5px;}
+.sar{display:flex;gap:8px;padding:0 20px 12px;}
+.sar input{flex:1;}
+.btn-ag{background:var(--green);color:#000;border:none;border-radius:var(--radius-sm);padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+.sw{padding:0 20px 12px;display:none;}
+.sw-t{font-size:11px;color:var(--text2);margin-bottom:7px;}
+.sw-c{display:flex;flex-wrap:wrap;gap:5px;}
+.sc2{background:var(--bg3);border:1px solid var(--border2);border-radius:100px;padding:5px 10px;font-size:12px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:3px;}
+.sc2:hover{border-color:var(--green);color:var(--green);}
+.shop-cats{padding:0 20px;display:flex;flex-direction:column;gap:16px;}
+.sct{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:7px;}
+.sitems{display:flex;flex-direction:column;gap:4px;}
+.sitem{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 12px;transition:all 0.15s;}
+.sitem.checked{opacity:0.4;}
+.sch{width:22px;height:22px;border-radius:50%;border:2px solid var(--border2);background:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.sch.done{background:var(--green);border-color:var(--green);}
+.sin2{flex:1;font-size:14px;}
+.sitem.checked .sin2{text-decoration:line-through;color:var(--text2);}
+.sdel2{background:none;border:none;color:var(--text3);cursor:pointer;font-size:17px;}
+/* PROFILE */
+.bmi-card{margin:0 20px 14px;background:linear-gradient(135deg,#1a1a2a,#0a0a1a);border:1px solid rgba(96,165,250,0.2);border-radius:var(--radius);padding:18px;}
+.bmi-val{font-size:42px;font-weight:800;letter-spacing:-2px;}
+.bmi-label{font-size:13px;color:var(--text2);margin-top:2px;}
+.bmi-status{font-size:13px;font-weight:600;margin-top:6px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 20px 14px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.stat-val{font-size:22px;font-weight:700;}
+.stat-lbl{font-size:11px;color:var(--text2);margin-top:2px;}
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.gb{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px;cursor:pointer;text-align:center;font-size:12px;font-family:inherit;color:var(--text);transition:all 0.15s;}
+.gb.active{border-color:var(--green);background:var(--green2);color:var(--green);font-weight:600;}
+.prem-card{background:linear-gradient(135deg,#1a2a0a,#0d1a0d);border:1px solid rgba(163,230,53,0.3);border-radius:var(--radius);padding:16px;margin:0 20px 14px;}
+.prem-t{font-size:16px;font-weight:800;color:var(--green);margin-bottom:3px;}
+.prem-p{font-size:24px;font-weight:800;margin-bottom:8px;}
+.prem-p span{font-size:13px;font-weight:400;color:var(--text2);}
+.prem-f{list-style:none;margin-bottom:12px;display:flex;flex-direction:column;gap:5px;}
+.prem-f li{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:7px;}
+.prem-f li::before{content:'✓';color:var(--green);font-weight:700;}
+.btn-prem{width:100%;background:var(--green);color:#000;border:none;border-radius:var(--radius-sm);padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;}
+.irow{display:flex;gap:8px;margin-bottom:8px;align-items:center;}
+.irow label{font-size:12px;color:var(--text2);width:90px;flex-shrink:0;}
+.irow input,.irow select{flex:1;}
+.irow .unit{font-size:12px;color:var(--text2);width:30px;flex-shrink:0;}
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:300;display:none;align-items:flex-end;}
+.mo.open{display:flex;}
+.modal{background:var(--bg2);border-radius:20px 20px 0 0;width:100%;max-height:88dvh;overflow-y:auto;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+.mh{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px;}
+.mt2{font-size:21px;font-weight:800;letter-spacing:-0.4px;margin-bottom:5px;}
+.ms{margin-bottom:16px;}
+.mst{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+.sl{display:flex;flex-direction:column;gap:8px;}
+.sli{display:flex;gap:10px;align-items:flex-start;}
+.sln{width:22px;height:22px;border-radius:50%;background:var(--green2);border:1px solid rgba(163,230,53,0.3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--green);flex-shrink:0;}
+.slt{font-size:13px;color:var(--text2);line-height:1.5;padding-top:2px;}
+.es{text-align:center;padding:40px 20px;color:var(--text3);}
+.es svg{width:40px;height:40px;margin-bottom:12px;opacity:0.3;}
+.es p{font-size:14px;}
+</style>
+</head>
+<body>
+
+<div class="lang-toggle">
+  <button class="lang-btn active" onclick="setLang('de')">DE</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<!-- ══ SCAN ══ -->
+<div class="page active" id="page-scan">
+  <div class="ph"><div class="pt" data-de="Kühlschrank Scan" data-en="Fridge Scan">Kühlschrank Scan</div><div class="ps" data-de="Foto → KI erkennt Zutaten → Fitness-Rezepte" data-en="Photo → AI detects ingredients → Fitness recipes">Foto → KI erkennt Zutaten → Fitness-Rezepte</div></div>
+  <div class="scan-hero">
+    <div class="spa" id="photoArea" onclick="document.getElementById('fileInput').click()">
+      <div class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <div class="sh-t" data-de="Kühlschrank fotografieren" data-en="Photo your fridge">Kühlschrank fotografieren</div>
+        <div class="sh-s" data-de="KI erkennt Zutaten automatisch" data-en="AI detects ingredients automatically">KI erkennt Zutaten automatisch</div>
+      </div>
+      <img id="previewImg" alt="Fridge"/>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept="image/*" capture="environment"/>
+  <div class="stitle" data-de="MAHLZEIT-TIMING" data-en="MEAL TIMING">MAHLZEIT-TIMING</div>
+  <div class="mt">
+    <div class="tc active" data-timing="any" onclick="selTiming(this)"><div class="ti">🍽️</div><div class="tl" data-de="Alle" data-en="All">Alle</div></div>
+    <div class="tc" data-timing="morning" onclick="selTiming(this)"><div class="ti">🌅</div><div class="tl" data-de="Frühstück" data-en="Breakfast">Frühstück</div></div>
+    <div class="tc" data-timing="pre" onclick="selTiming(this)"><div class="ti">💪</div><div class="tl">Pre-Workout</div></div>
+    <div class="tc" data-timing="post" onclick="selTiming(this)"><div class="ti">🔥</div><div class="tl">Post-Workout</div></div>
+    <div class="tc" data-timing="lunch" onclick="selTiming(this)"><div class="ti">☀️</div><div class="tl" data-de="Mittagessen" data-en="Lunch">Mittagessen</div></div>
+    <div class="tc" data-timing="dinner" onclick="selTiming(this)"><div class="ti">🌙</div><div class="tl" data-de="Abendessen" data-en="Dinner">Abendessen</div></div>
+    <div class="tc" data-timing="snack" onclick="selTiming(this)"><div class="ti">🥜</div><div class="tl">Snack</div></div>
+  </div>
+  <div class="ail" id="aiLoading"><div class="aii"><div class="sp"></div><span data-de="KI analysiert Kühlschrank..." data-en="AI analyzing fridge...">KI analysiert Kühlschrank...</span></div></div>
+  <div class="ifd" id="ingredientsFound">
+    <div class="ifh"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg><span data-de="Erkannte Zutaten" data-en="Detected ingredients">Erkannte Zutaten</span></div>
+    <div class="itags" id="ingredientTags"></div>
+  </div>
+  <div class="stitle" id="recipesLabel" style="display:none" data-de="REZEPTE FÜR DICH" data-en="RECIPES FOR YOU">REZEPTE FÜR DICH</div>
+  <div style="padding:0 20px;" id="recipeCards"></div>
+</div>
+
+<!-- ══ VIDEO ══ -->
+<div class="page" id="page-video">
+  <div class="ph"><div class="pt" data-de="Video Rezept" data-en="Video Recipe">Video Rezept</div><div class="ps" data-de="Link einfügen → KI extrahiert Rezept & Nährwerte" data-en="Paste link → AI extracts recipe & nutrition">Link einfügen → KI extrahiert Rezept & Nährwerte</div></div>
+  <div class="platforms"><span class="ptag">▶ YouTube</span><span class="ptag">♪ TikTok</span><span class="ptag">◎ Instagram</span><span class="ptag">📌 Pinterest</span></div>
+  <div class="vp-wrap">
+    <input type="url" id="videoUrl" data-de-placeholder="Video-Link einfügen..." data-en-placeholder="Paste video link..." placeholder="Video-Link einfügen..."/>
+    <button class="btn-p btn-sm" onclick="analyzeVideo()" data-de="Analysieren" data-en="Analyze">Analysieren</button>
+  </div>
+  <div class="ail" id="videoLoading"><div class="aii"><div class="sp"></div><span data-de="KI extrahiert Rezept..." data-en="AI extracting recipe...">KI extrahiert Rezept...</span></div></div>
+  <div class="vr" id="videoResult">
+    <div style="padding:0 20px;">
+      <div class="vrc">
+        <div class="vrt" id="vTitle"></div>
+        <div class="vrs" id="vSource"></div>
+        <div class="note" id="vNote"></div>
+        <div class="mr" id="vMacros" style="margin-bottom:14px;"></div>
+        <div class="ms"><div class="mst" data-de="ZUTATEN" data-en="INGREDIENTS">ZUTATEN</div><div class="itags" id="vIngs"></div></div>
+        <div class="ms" style="margin-top:12px;"><div class="mst" data-de="ZUBEREITUNG" data-en="PREPARATION">ZUBEREITUNG</div><div class="sl" id="vSteps"></div></div>
+        <button class="btn btn-p" onclick="addVideoToShop()" data-de="+ Einkaufsliste" data-en="+ Shopping List">+ Einkaufsliste</button>
+        <button class="btn btn-o" onclick="logVideoMeal()" data-de="+ Zum Tracker" data-en="+ Track Meal">+ Zum Tracker</button>
+      </div>
+    </div>
+  </div>
+  <div style="padding:14px 20px;"><div class="note" style="border-color:var(--blue);" data-de="Tipp: Füge einen YouTube, TikTok oder Instagram Link ein. Die KI erstellt ein passendes Fitness-Rezept mit Nährwerten basierend auf dem Video-Inhalt." data-en="Tip: Paste a YouTube, TikTok or Instagram link. The AI creates a matching fitness recipe with nutrition values based on the video content.">Tipp: Füge einen YouTube, TikTok oder Instagram Link ein. Die KI erstellt ein passendes Fitness-Rezept mit Nährwerten basierend auf dem Video-Inhalt.</div></div>
+</div>
+
+<!-- ══ BROWSE ══ -->
+<div class="page" id="page-browse">
+  <div class="ph"><div class="pt" data-de="Rezepte entdecken" data-en="Browse Recipes">Rezepte entdecken</div><div class="ps" data-de="Fertige Fitness-Rezepte für dein Ziel" data-en="Ready-made fitness recipes for your goal">Fertige Fitness-Rezepte für dein Ziel</div></div>
+  <div class="bfilter" id="browseFilter">
+    <div class="fc active" data-filter="all" onclick="setBF(this)" data-de="Alle" data-en="All">Alle</div>
+    <div class="fc" data-filter="pre" onclick="setBF(this)">Pre-Workout</div>
+    <div class="fc" data-filter="post" onclick="setBF(this)">Post-Workout</div>
+    <div class="fc" data-filter="morning" onclick="setBF(this)" data-de="Frühstück" data-en="Breakfast">Frühstück</div>
+    <div class="fc" data-filter="snack" onclick="setBF(this)">Snack</div>
+    <div class="fc" data-filter="dinner" onclick="setBF(this)" data-de="Abendessen" data-en="Dinner">Abendessen</div>
+  </div>
+  <div style="padding:0 20px;" id="browseList"></div>
+</div>
+
+<!-- ══ TRACKER ══ -->
+<div class="page" id="page-tracker">
+  <div class="ph"><div class="pt" data-de="Tages-Tracker" data-en="Daily Tracker">Tages-Tracker</div></div>
+  <div class="tdate"><button class="dnav" onclick="changeDay(-1)">‹</button><div class="dlabel" id="dateLabel"></div><button class="dnav" onclick="changeDay(1)">›</button></div>
+  <div class="kcal-big">
+    <div class="kcal-num" id="kcalVal">0</div>
+    <div class="kcal-sub" id="kcalSub">/ 2000 kcal</div>
+    <div class="kcal-prog"><div class="kcal-fill" id="kcalBar" style="width:0%"></div></div>
+  </div>
+  <div class="mtrackers">
+    <div class="mtc"><div class="mtv" id="pVal" style="color:var(--orange)">0g</div><div class="mtl">Protein</div><div class="pb"><div class="pbf" id="pBar" style="background:var(--orange);width:0%"></div></div></div>
+    <div class="mtc"><div class="mtv" id="cVal" style="color:var(--blue)">0g</div><div class="mtl">Carbs</div><div class="pb"><div class="pbf" id="cBar" style="background:var(--blue);width:0%"></div></div></div>
+    <div class="mtc"><div class="mtv" id="fVal" style="color:var(--yellow)">0g</div><div class="mtl">Fett</div><div class="pb"><div class="pbf" id="fBar" style="background:var(--yellow);width:0%"></div></div></div>
+  </div>
+  <!-- Search food & Barcode -->
+  <div class="stitle" data-de="LEBENSMITTEL SUCHEN / SCANNEN" data-en="SEARCH / SCAN FOOD">LEBENSMITTEL SUCHEN / SCANNEN</div>
+  <div class="search-wrap">
+    <div class="search-row">
+      <input type="text" id="foodSearch" data-de-placeholder="Lebensmittel suchen (z.B. Banane, Hähnchen...)" data-en-placeholder="Search food (e.g. Banana, Chicken...)" placeholder="Lebensmittel suchen (z.B. Banane, Hähnchen...)"/>
+      <button class="btn-p btn-sm" onclick="searchFood()" data-de="Suchen" data-en="Search">Suchen</button>
+    </div>
+  </div>
+  <div class="ail" id="foodLoading"><div class="aii"><div class="sp"></div><span data-de="Suche Nährwerte..." data-en="Searching nutrition...">Suche Nährwerte...</span></div></div>
+  <div class="food-result" id="foodResult">
+    <div class="food-result-name" id="frName"></div>
+    <div class="food-per" data-de="Pro 100g" data-en="Per 100g">Pro 100g</div>
+    <div class="mr" id="frMacros" style="margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <input type="number" id="frGrams" placeholder="100" style="width:80px;flex-shrink:0;"/>
+      <span style="font-size:13px;color:var(--text2);">g</span>
+      <span style="font-size:12px;color:var(--text2);flex:1;" id="frCalcLabel"></span>
+    </div>
+    <button class="btn btn-o btn-sm" onclick="addFoodToTracker()" data-de="+ Zum Tracker" data-en="+ Add to Tracker">+ Zum Tracker</button>
+  </div>
+  <div class="barcode-section">
+    <div class="barcode-btn" onclick="toggleBarcodeScanner()">
+      <div class="barcode-icon">📱</div>
+      <div class="barcode-info"><div class="bi-title" data-de="Barcode / QR Code scannen" data-en="Scan Barcode / QR Code">Barcode / QR Code scannen</div><div class="bi-sub" data-de="Produkt scannen → Nährwerte automatisch" data-en="Scan product → nutrition automatically">Produkt scannen → Nährwerte automatisch</div></div>
+    </div>
+    <div id="barcodeArea" style="display:none;margin-top:10px;">
+      <input type="file" id="barcodeFileInput" accept="image/*" capture="environment"/>
+      <button class="btn btn-g" onclick="document.getElementById('barcodeFileInput').click()" style="margin-bottom:8px;" data-de="📷 Produkt fotografieren" data-en="📷 Take product photo">📷 Produkt fotografieren</button>
+      <div class="ail" id="barcodeLoading" style="margin:0 0 10px;"><div class="aii"><div class="sp"></div><span data-de="Suche Produkt..." data-en="Looking up product...">Suche Produkt...</span></div></div>
+      <div class="barcode-result" id="barcodeResult">
+        <div style="font-size:14px;font-weight:600;margin-bottom:8px;" id="brName"></div>
+        <div class="mr" id="brMacros" style="margin-bottom:10px;"></div>
+        <button class="btn btn-o btn-sm" onclick="addBarcodeToTracker()" data-de="+ Zum Tracker" data-en="+ Add to Tracker">+ Zum Tracker</button>
+      </div>
+    </div>
+  </div>
+  <div class="log-form">
+    <div class="lft" data-de="Mahlzeit manuell hinzufügen" data-en="Log meal manually">Mahlzeit manuell hinzufügen</div>
+    <input type="text" id="mealName" data-de-placeholder="Name der Mahlzeit..." data-en-placeholder="Meal name..." placeholder="Name der Mahlzeit..." style="margin-bottom:8px;"/>
+    <div class="lg">
+      <div class="liw"><div class="lil">kcal</div><input type="number" id="logKcal" placeholder="350"/></div>
+      <div class="liw"><div class="lil">Protein (g)</div><input type="number" id="logProtein" placeholder="30"/></div>
+      <div class="liw"><div class="lil">Carbs (g)</div><input type="number" id="logCarbs" placeholder="40"/></div>
+      <div class="liw"><div class="lil">Fett (g)</div><input type="number" id="logFat" placeholder="10"/></div>
+    </div>
+    <button class="btn btn-p btn-sm" onclick="logMeal()" data-de="Hinzufügen" data-en="Add">Hinzufügen</button>
+  </div>
+  <div class="stitle" data-de="HEUTIGE MAHLZEITEN" data-en="TODAY'S MEALS">HEUTIGE MAHLZEITEN</div>
+  <div class="mli" id="mealsLogged"></div>
+  <div style="height:16px;"></div>
+</div>
+
+<!-- ══ SUPPLEMENTS ══ -->
+<div class="page" id="page-supps">
+  <div class="ph"><div class="pt" data-de="Supplements" data-en="Supplements">Supplements</div><div class="ps" data-de="Täglich tracken & abhaken" data-en="Track & check off daily">Täglich tracken & abhaken</div></div>
+  <div class="sp-prog">
+    <div class="spp-t" id="suppPLabel">0 / 0 heute eingenommen</div>
+    <div class="spb"><div class="spbf" id="suppPBar" style="width:0%"></div></div>
+    <div style="font-size:12px;color:var(--text2);" id="suppPSub">Hake ab wenn eingenommen</div>
+  </div>
+  <div class="supp-form">
+    <div class="sft" data-de="Supplement hinzufügen" data-en="Add Supplement">Supplement hinzufügen</div>
+    <input type="text" id="suppName" data-de-placeholder="Name (z.B. Whey Protein, Kreatin...)" data-en-placeholder="Name (e.g. Whey Protein, Creatine...)" placeholder="Name (z.B. Whey Protein, Kreatin...)" style="margin-bottom:8px;"/>
+    <div class="sg">
+      <input type="text" id="suppDose" data-de-placeholder="Dosis (z.B. 30g)" data-en-placeholder="Dose (e.g. 30g)" placeholder="Dosis (z.B. 30g)"/>
+      <input type="text" id="suppTime" data-de-placeholder="Zeit (z.B. Morgens)" data-en-placeholder="Time (e.g. Morning)" placeholder="Zeit (z.B. Morgens)"/>
+    </div>
+    <button class="btn btn-p btn-sm" style="margin-top:8px;" onclick="addSupp()" data-de="Hinzufügen" data-en="Add">Hinzufügen</button>
+  </div>
+  <div class="supp-list" id="suppList"></div>
+</div>
+
+<!-- ══ SHOPPING ══ -->
+<div class="page" id="page-shop">
+  <div class="shophr"><div class="st" data-de="Einkaufsliste" data-en="Shopping List">Einkaufsliste</div><button style="background:none;border:none;font-size:12px;color:var(--text2);cursor:pointer;" onclick="clearChecked()" data-de="Erledigte löschen" data-en="Clear done">Erledigte löschen</button></div>
+  <div class="sar"><input type="text" id="shopInput" data-de-placeholder="Artikel hinzufügen..." data-en-placeholder="Add item..." placeholder="Artikel hinzufügen..." onkeydown="if(event.key==='Enter')addShopItem()"/><button class="btn-ag" onclick="addShopItem()">+</button></div>
+  <div class="sw" id="suggestionsWrap"><div class="sw-t">⚡ <span data-de="Oft gekauft:" data-en="Often bought:">Oft gekauft:</span></div><div class="sw-c" id="suggestionsChips"></div></div>
+  <div class="shop-cats" id="shopCats"></div>
+</div>
+
+<!-- ══ PROFILE ══ -->
+<div class="page" id="page-profile">
+  <div class="ph"><div class="pt" data-de="Mein Profil" data-en="My Profile">Mein Profil</div><div class="ps" data-de="Körperdaten, Ziele & Einstellungen" data-en="Body data, goals & settings">Körperdaten, Ziele & Einstellungen</div></div>
+  <div class="bmi-card">
+    <div class="bmi-val" id="bmiVal">–</div>
+    <div class="bmi-label">BMI</div>
+    <div class="bmi-status" id="bmiStatus"></div>
+    <div style="height:1px;background:rgba(255,255,255,0.07);margin:12px 0;"></div>
+    <div style="display:flex;gap:16px;font-size:13px;">
+      <div><div style="color:var(--text2);font-size:11px;" data-de="TDEE" data-en="TDEE">TDEE</div><div style="font-weight:700;" id="tdeeVal">–</div></div>
+      <div><div style="color:var(--text2);font-size:11px;" data-de="Ziel-Kalorien" data-en="Goal Calories">Ziel-Kalorien</div><div style="font-weight:700;color:var(--green);" id="goalKcalVal">–</div></div>
+      <div><div style="color:var(--text2);font-size:11px;" data-de="Protein-Bedarf" data-en="Protein Need">Protein-Bedarf</div><div style="font-weight:700;color:var(--orange);" id="proteinNeedVal">–</div></div>
+    </div>
+  </div>
+  <div class="stats-grid" id="statsGrid"></div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;" data-de="Körperdaten" data-en="Body Data">Körperdaten</div>
+    <div class="irow"><label data-de="Alter" data-en="Age">Alter</label><input type="number" id="pAge" placeholder="25" oninput="saveProfile()"/><div class="unit" data-de="Jahre" data-en="yrs">J</div></div>
+    <div class="irow"><label data-de="Größe" data-en="Height">Größe</label><input type="number" id="pHeight" placeholder="180" oninput="saveProfile()"/><div class="unit">cm</div></div>
+    <div class="irow"><label data-de="Gewicht" data-en="Weight">Gewicht</label><input type="number" id="pWeight" placeholder="75" oninput="saveProfile()"/><div class="unit">kg</div></div>
+    <div class="irow"><label data-de="Zielgewicht" data-en="Goal Weight">Zielgewicht</label><input type="number" id="pGoalWeight" placeholder="70" oninput="saveProfile()"/><div class="unit">kg</div></div>
+    <div class="irow"><label data-de="Geschlecht" data-en="Gender">Geschlecht</label><select id="pGender" onchange="saveProfile()"><option value="m" data-de="Männlich" data-en="Male">Männlich</option><option value="f" data-de="Weiblich" data-en="Female">Weiblich</option></select><div class="unit"></div></div>
+    <div class="irow"><label data-de="Aktivität" data-en="Activity">Aktivität</label><select id="pActivity" onchange="saveProfile()"><option value="1.2" data-de="Kaum aktiv" data-en="Sedentary">Kaum aktiv</option><option value="1.375" data-de="Leicht aktiv" data-en="Lightly active">Leicht aktiv</option><option value="1.55" selected data-de="Moderat aktiv" data-en="Moderately active">Moderat aktiv</option><option value="1.725" data-de="Sehr aktiv" data-en="Very active">Sehr aktiv</option><option value="1.9" data-de="Extrem aktiv" data-en="Extra active">Extrem aktiv</option></select><div class="unit"></div></div>
+    <div class="irow"><label data-de="Gym-Tage/Woche" data-en="Gym days/week">Gym Tage</label><input type="number" id="pGymDays" placeholder="4" min="0" max="7" oninput="saveProfile()"/><div class="unit" data-de="/Wo" data-en="/wk">/Wo</div></div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;" data-de="Fitness-Ziel" data-en="Fitness Goal">Fitness-Ziel</div>
+    <div class="goal-grid">
+      <button class="gb active" data-goal="muscle" onclick="selGoal(this)" data-de="💪 Muskelaufbau" data-en="💪 Build Muscle">💪 Muskelaufbau</button>
+      <button class="gb" data-goal="fat" onclick="selGoal(this)" data-de="🔥 Fett verbrennen" data-en="🔥 Burn Fat">🔥 Fett verbrennen</button>
+      <button class="gb" data-goal="endurance" onclick="selGoal(this)" data-de="🏃 Ausdauer" data-en="🏃 Endurance">🏃 Ausdauer</button>
+      <button class="gb" data-goal="health" onclick="selGoal(this)" data-de="🥗 Gesund essen" data-en="🥗 Eat healthy">🥗 Gesund essen</button>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;" data-de="Makro-Ziele (täglich)" data-en="Macro Goals (daily)">Makro-Ziele (täglich)</div>
+    <div class="irow"><label>Kalorien</label><input type="number" id="gKcal" placeholder="2000" oninput="saveMacroGoals()"/><div class="unit">kcal</div></div>
+    <div class="irow"><label>Protein</label><input type="number" id="gProtein" placeholder="150" oninput="saveMacroGoals()"/><div class="unit">g</div></div>
+    <div class="irow"><label>Carbs</label><input type="number" id="gCarbs" placeholder="200" oninput="saveMacroGoals()"/><div class="unit">g</div></div>
+    <div class="irow"><label>Fett</label><input type="number" id="gFat" placeholder="60" oninput="saveMacroGoals()"/><div class="unit">g</div></div>
+    <button class="btn btn-p btn-sm" onclick="calcMacros()" data-de="🧮 Automatisch berechnen" data-en="🧮 Auto-calculate">🧮 Automatisch berechnen</button>
+  </div>
+  <div class="prem-card">
+    <div class="prem-t">⭐ FridgeFit Premium</div>
+    <div class="prem-p">€4,99 <span data-de="/ Monat" data-en="/ month">/ Monat</span></div>
+    <ul class="prem-f">
+      <li data-de="Unbegrenzte Rezepte & Scans" data-en="Unlimited recipes & scans">Unbegrenzte Rezepte & Scans</li>
+      <li data-de="Wochenplan automatisch erstellen" data-en="Auto-generate weekly plans">Wochenplan automatisch erstellen</li>
+      <li data-de="Detaillierte Fortschritts-Analyse" data-en="Detailed progress analysis">Detaillierte Fortschritts-Analyse</li>
+      <li data-de="Barcode-Scanner unbegrenzt" data-en="Unlimited barcode scanner">Barcode-Scanner unbegrenzt</li>
+    </ul>
+    <button class="btn-prem" data-de="Jetzt upgraden" data-en="Upgrade now">Jetzt upgraden</button>
+  </div>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div class="mo" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="mh"></div>
+    <div class="mt2" id="modalTitle"></div>
+    <div style="margin-bottom:10px;" id="modalBadge"></div>
+    <div class="mr" id="modalMacros" style="margin-bottom:16px;"></div>
+    <div class="ms"><div class="mst" data-de="ZUTATEN" data-en="INGREDIENTS">ZUTATEN</div><div class="itags" id="modalIngs"></div></div>
+    <div class="ms" style="margin-top:12px;"><div class="mst" data-de="ZUBEREITUNG" data-en="PREPARATION">ZUBEREITUNG</div><div class="sl" id="modalSteps"></div></div>
+    <button class="btn btn-p" id="modalShopBtn" data-de="+ Einkaufsliste" data-en="+ Shopping List">+ Einkaufsliste</button>
+    <button class="btn btn-o" id="modalTrackBtn" data-de="+ Zum Tracker" data-en="+ Track Meal">+ Zum Tracker</button>
+    <button class="btn btn-g" onclick="closeModal()" data-de="Schließen" data-en="Close">Schließen</button>
+  </div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav class="nav">
+  <button class="nav-btn active" id="navScan" onclick="showPage('scan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <span>Scan</span>
+  </button>
+  <button class="nav-btn" id="navVideo" onclick="showPage('video')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    <span>Video</span>
+  </button>
+  <button class="nav-btn" id="navBrowse" onclick="showPage('browse')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    <span data-de="Rezepte" data-en="Recipes">Rezepte</span>
+  </button>
+  <button class="nav-btn" id="navTracker" onclick="showPage('tracker')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span>Tracker</span>
+  </button>
+  <button class="nav-btn" id="navSupps" onclick="showPage('supps')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    <span>Supps</span>
+  </button>
+  <button class="nav-btn" id="navShop" onclick="showPage('shop')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span data-de="Einkauf" data-en="Shop">Einkauf</span>
+  </button>
+  <button class="nav-btn" id="navProfile" onclick="showPage('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span data-de="Profil" data-en="Profile">Profil</span>
+  </button>
+</nav>
+
+<script>
+// ═══ STATE ═══
+let lang='de', currentTiming='any', currentGoal=localStorage.getItem('ff_goal')||'muscle';
+let currentRecipes=[], browseFilter='all';
+let shopItems=JSON.parse(localStorage.getItem('ff_shop')||'[]');
+let buyHistory=JSON.parse(localStorage.getItem('ff_history')||'[]');
+let supplements=JSON.parse(localStorage.getItem('ff_supps')||'[]');
+let trackerDate=new Date().toISOString().slice(0,10);
+let macroGoals=JSON.parse(localStorage.getItem('ff_mgoals')||'{"kcal":2000,"protein":150,"carbs":200,"fat":60}');
+let profile=JSON.parse(localStorage.getItem('ff_profile')||'{}');
+let videoRecipeData=null, foodResultData=null, barcodeResultData=null;
+
+// ═══ SAMPLE RECIPES ═══
+const SR=[
+  // ─── POST WORKOUT ───
+  {name:"Chicken Rice Bowl",nameDE:"Hähnchen-Reis Bowl",timing:"post",protein:48,carbs:52,fat:8,kcal:475,prepTime:15,desc:"Classic high-protein post-workout meal with lean chicken and complex carbs.",descDE:"Klassische Post-Workout Mahlzeit mit magerem Hähnchen und komplexen Kohlenhydraten.",ingredients:["200g chicken breast","150g brown rice","1 cup broccoli","2 tbsp soy sauce","1 tsp olive oil"],ingredientsDE:["200g Hähnchenbrustfilet","150g Vollkornreis","1 Tasse Brokkoli","2 EL Sojasoße","1 TL Olivenöl"],steps:["Cook rice per instructions.","Season chicken, cook 6-7 min per side.","Steam broccoli 4 min.","Combine and drizzle soy sauce."],stepsDE:["Reis nach Anleitung kochen.","Hähnchen würzen, 6-7 Min. pro Seite braten.","Brokkoli 4 Min. dämpfen.","Kombinieren und mit Sojasoße beträufeln."],shoppingNeeds:["chicken breast","brown rice","broccoli"],isPremium:false},
+  {name:"Protein Pancakes",nameDE:"Protein-Pancakes",timing:"post",protein:40,carbs:48,fat:10,kcal:445,prepTime:12,desc:"Fluffy high-protein pancakes perfect after training.",descDE:"Fluffige eiweißreiche Pancakes – perfekt nach dem Training.",ingredients:["150g oats","2 scoops whey protein","3 eggs","100ml milk","1 tsp baking powder","berries"],ingredientsDE:["150g Haferflocken","2 Schaufeln Whey","3 Eier","100ml Milch","1 TL Backpulver","Beeren"],steps:["Blend oats to flour.","Mix all ingredients to batter.","Cook on medium heat 2-3 min per side.","Top with fresh berries."],stepsDE:["Haferflocken zu Mehl mixen.","Alle Zutaten zu einem Teig verrühren.","Bei mittlerer Hitze 2-3 Min. pro Seite backen.","Mit frischen Beeren toppen."],shoppingNeeds:["oats","whey protein","eggs","berries"],isPremium:false},
+  {name:"Beef & Sweet Potato",nameDE:"Rinderhack & Süßkartoffel",timing:"post",protein:44,carbs:55,fat:12,kcal:510,prepTime:20,desc:"Anabolic meal with ground beef and sweet potato for glycogen refill.",descDE:"Anaboles Meal mit Rinderhack und Süßkartoffel zum Glykogen-Auffüllen.",ingredients:["200g lean ground beef","2 medium sweet potatoes","1 onion","garlic","paprika powder","salt"],ingredientsDE:["200g mageres Rinderhack","2 mittelgroße Süßkartoffeln","1 Zwiebel","Knoblauch","Paprikapulver","Salz"],steps:["Dice and roast sweet potatoes 20 min at 200°C.","Fry onion and garlic 2 min.","Add beef, cook 8-10 min.","Combine with sweet potatoes."],stepsDE:["Süßkartoffeln würfeln, 20 Min. bei 200°C rösten.","Zwiebel und Knoblauch 2 Min. anschwitzen.","Rinderhack hinzufügen, 8-10 Min. garen.","Mit Süßkartoffeln kombinieren."],shoppingNeeds:["ground beef","sweet potatoes","onion"],isPremium:false},
+  {name:"Turkey Bolognese",nameDE:"Puten-Bolognese",timing:"post",protein:45,carbs:58,fat:9,kcal:490,prepTime:25,desc:"Lean turkey bolognese with whole wheat pasta, high protein and delicious.",descDE:"Magere Puten-Bolognese mit Vollkornnudeln, eiweißreich und lecker.",ingredients:["200g turkey mince","150g whole wheat pasta","1 can tomatoes","1 onion","garlic","herbs"],ingredientsDE:["200g Putenhack","150g Vollkornnudeln","1 Dose Tomaten","1 Zwiebel","Knoblauch","Kräuter"],steps:["Cook pasta al dente.","Fry onion and garlic.","Add turkey, cook 8 min.","Add tomatoes and herbs, simmer 10 min.","Serve over pasta."],stepsDE:["Nudeln al dente kochen.","Zwiebel und Knoblauch anbraten.","Putenhack hinzufügen, 8 Min. garen.","Tomaten und Kräuter, 10 Min. köcheln.","Über Nudeln servieren."],shoppingNeeds:["turkey mince","whole wheat pasta","canned tomatoes"],isPremium:false},
+  {name:"Shrimp Fried Rice",nameDE:"Shrimps-Gebratener Reis",timing:"post",protein:38,carbs:50,fat:8,kcal:430,prepTime:15,desc:"Asian-style shrimp fried rice packed with protein.",descDE:"Asiatischer Shrimps-Reis voller Protein.",ingredients:["200g shrimp","200g cooked rice","2 eggs","vegetables","soy sauce","sesame oil"],ingredientsDE:["200g Shrimps","200g gekochter Reis","2 Eier","Gemüse","Sojasoße","Sesamöl"],steps:["Heat wok with sesame oil.","Scramble eggs, set aside.","Stir fry shrimp 3 min.","Add rice and veggies, toss.","Add eggs and soy sauce."],stepsDE:["Wok mit Sesamöl erhitzen.","Eier verquirlen, beiseitelegen.","Shrimps 3 Min. anbraten.","Reis und Gemüse unterheben.","Eier und Sojasoße hinzufügen."],shoppingNeeds:["shrimp","rice","sesame oil"],isPremium:false},
+  {name:"Tuna Rice Bowl",nameDE:"Thunfisch-Reis Bowl",timing:"post",protein:42,carbs:48,fat:5,kcal:410,prepTime:10,desc:"Super quick post-workout bowl – minimal prep, maximum protein.",descDE:"Superschnelle Post-Workout Bowl – minimale Zubereitung, maximales Protein.",ingredients:["2 cans tuna","150g jasmine rice","cucumber","avocado","soy sauce","sesame seeds"],ingredientsDE:["2 Dosen Thunfisch","150g Jasminreis","Gurke","Avocado","Sojasoße","Sesamsamen"],steps:["Cook rice.","Slice cucumber and avocado.","Drain tuna.","Assemble bowl, drizzle soy sauce.","Sprinkle sesame seeds."],stepsDE:["Reis kochen.","Gurke und Avocado schneiden.","Thunfisch abtropfen lassen.","Bowl zusammenstellen, Sojasoße drüber.","Sesamsamen bestreuen."],shoppingNeeds:["tuna","jasmine rice","avocado","cucumber"],isPremium:false},
+  // ─── PRE WORKOUT ───
+  {name:"Pre-Workout Banana Shake",nameDE:"Pre-Workout Bananen-Shake",timing:"pre",protein:25,carbs:55,fat:4,kcal:355,prepTime:3,desc:"Quick carb and protein hit before training.",descDE:"Schnelle Carbs und Protein vor dem Training.",ingredients:["2 bananas","1 scoop protein","300ml oat milk","1 tbsp honey"],ingredientsDE:["2 Bananen","1 Schaufel Protein","300ml Hafermilch","1 EL Honig"],steps:["Add all to blender.","Blend 30 seconds.","Drink 30-60 min before workout."],stepsDE:["Alles in den Mixer.","30 Sekunden mixen.","30-60 Min. vor dem Training trinken."],shoppingNeeds:["bananas","oat milk","honey"],isPremium:false},
+  {name:"Rice Cakes & Peanut Butter",nameDE:"Reiswaffeln & Erdnussbutter",timing:"pre",protein:18,carbs:52,fat:14,kcal:405,prepTime:2,desc:"Simple and effective pre-workout snack with fast and slow carbs.",descDE:"Einfacher und effektiver Pre-Workout Snack mit schnellen und langsamen Carbs.",ingredients:["4 rice cakes","3 tbsp peanut butter","1 banana","drizzle of honey"],ingredientsDE:["4 Reiswaffeln","3 EL Erdnussbutter","1 Banane","Honig"],steps:["Spread peanut butter on rice cakes.","Slice banana on top.","Drizzle honey.","Eat 45 min before training."],stepsDE:["Erdnussbutter auf Reiswaffeln streichen.","Banane draufschneiden.","Mit Honig beträufeln.","45 Min. vor dem Training essen."],shoppingNeeds:["rice cakes","peanut butter","banana"],isPremium:false},
+  {name:"Oat Energy Balls",nameDE:"Hafer-Energiebällchen",timing:"pre",protein:15,carbs:45,fat:12,kcal:345,prepTime:15,desc:"No-bake energy balls loaded with carbs for sustained training energy.",descDE:"No-Bake Energiebällchen voller Carbs für nachhaltigen Trainingsboost.",ingredients:["200g oats","4 tbsp peanut butter","3 tbsp honey","50g dark chocolate chips","2 tbsp chia seeds"],ingredientsDE:["200g Haferflocken","4 EL Erdnussbutter","3 EL Honig","50g dunkle Schokoladendrops","2 EL Chiasamen"],steps:["Mix all ingredients.","Refrigerate 30 min.","Roll into 12 balls.","Store in fridge up to 5 days."],stepsDE:["Alle Zutaten mischen.","30 Min. kühlen.","Zu 12 Bällchen formen.","Bis 5 Tage im Kühlschrank lagern."],shoppingNeeds:["oats","peanut butter","honey","dark chocolate chips","chia seeds"],isPremium:false},
+  {name:"Sweet Potato Toast",nameDE:"Süßkartoffel Toast",timing:"pre",protein:20,carbs:48,fat:8,kcal:345,prepTime:10,desc:"Sweet potato slices as toast base with egg – gluten free energy.",descDE:"Süßkartoffelscheiben als Toast-Basis mit Ei – glutenfreie Energie.",ingredients:["1 large sweet potato","2 eggs","1 avocado","salt","pepper","chili flakes"],ingredientsDE:["1 große Süßkartoffel","2 Eier","1 Avocado","Salz","Pfeffer","Chiliflocken"],steps:["Slice sweet potato 1cm thick.","Toast slices 2-3 times in toaster.","Scramble or fry eggs.","Top with avocado and eggs."],stepsDE:["Süßkartoffel 1cm dick schneiden.","Scheiben 2-3x im Toaster toasten.","Eier rühren oder braten.","Mit Avocado und Eiern belegen."],shoppingNeeds:["sweet potato","eggs","avocado"],isPremium:false},
+  {name:"Carb Loading Pasta",nameDE:"Carb Loading Pasta",timing:"pre",protein:28,carbs:75,fat:6,kcal:470,prepTime:15,desc:"High carb pre-workout meal for intense training sessions.",descDE:"Kohlenhydratreiche Pre-Workout Mahlzeit für intensive Trainingseinheiten.",ingredients:["200g pasta","150g chicken breast","1 cup marinara sauce","basil","parmesan"],ingredientsDE:["200g Nudeln","150g Hähnchenbrustfilet","1 Tasse Marinara-Soße","Basilikum","Parmesan"],steps:["Cook pasta.","Dice and cook chicken.","Heat sauce.","Combine all, top with parmesan."],stepsDE:["Nudeln kochen.","Hähnchen würfeln und braten.","Soße erhitzen.","Alles kombinieren, Parmesan drüber."],shoppingNeeds:["pasta","chicken breast","marinara sauce"],isPremium:false},
+  {name:"Banana Oat Smoothie",nameDE:"Bananen-Hafer Smoothie",timing:"pre",protein:22,carbs:58,fat:5,kcal:365,prepTime:3,desc:"Creamy pre-workout smoothie with long-lasting energy.",descDE:"Cremiger Pre-Workout Smoothie mit langanhaltender Energie.",ingredients:["2 bananas","50g oats","1 scoop protein","300ml milk","1 tbsp almond butter","ice"],ingredientsDE:["2 Bananen","50g Haferflocken","1 Schaufel Protein","300ml Milch","1 EL Mandelbutter","Eis"],steps:["Add all ingredients to blender.","Blend until smooth.","Drink 45 min before training."],stepsDE:["Alle Zutaten in den Mixer.","Glatt mixen.","45 Min. vor dem Training trinken."],shoppingNeeds:["bananas","oats","milk","almond butter"],isPremium:false},
+  // ─── BREAKFAST ───
+  {name:"Protein Oatmeal",nameDE:"Protein-Haferflocken",timing:"morning",protein:32,carbs:45,fat:9,kcal:385,prepTime:5,desc:"The ultimate high-protein breakfast to fuel your day.",descDE:"Das ultimative eiweißreiche Frühstück für deinen Tag.",ingredients:["100g oats","1 scoop whey protein","1 banana","1 tbsp peanut butter","200ml almond milk"],ingredientsDE:["100g Haferflocken","1 Schaufel Whey Protein","1 Banane","1 EL Erdnussbutter","200ml Mandelmilch"],steps:["Heat almond milk.","Cook oats 3-4 min.","Stir in protein powder off heat.","Top with banana and peanut butter."],stepsDE:["Mandelmilch erwärmen.","Haferflocken 3-4 Min. kochen.","Proteinpulver vom Herd einrühren.","Mit Banane und Erdnussbutter toppen."],shoppingNeeds:["oats","whey protein","banana","peanut butter"],isPremium:false},
+  {name:"Egg White Omelette",nameDE:"Eiweiß-Omelette",timing:"morning",protein:30,carbs:6,fat:5,kcal:190,prepTime:8,desc:"Lean breakfast with maximum protein and minimum calories.",descDE:"Mageres Frühstück mit maximalem Protein und minimalen Kalorien.",ingredients:["6 egg whites","1 whole egg","spinach","cherry tomatoes","50g feta","herbs"],ingredientsDE:["6 Eiklar","1 ganzes Ei","Spinat","Kirschtomaten","50g Feta","Kräuter"],steps:["Whisk eggs and whites.","Heat pan, pour egg mix.","Add veggies and feta on one half.","Fold and serve."],stepsDE:["Eier und Eiklar verquirlen.","Pfanne erhitzen, Eimischung hineingeben.","Gemüse und Feta auf eine Hälfte geben.","Falten und servieren."],shoppingNeeds:["eggs","spinach","cherry tomatoes","feta"],isPremium:false},
+  {name:"Overnight Oats",nameDE:"Overnight Oats",timing:"morning",protein:28,carbs:52,fat:8,kcal:390,prepTime:5,desc:"Prep the night before – wake up to a ready protein breakfast.",descDE:"Abends vorbereiten – morgens fertig frühstücken.",ingredients:["100g oats","1 scoop protein powder","250ml Greek yogurt","200ml milk","1 tbsp chia seeds","berries"],ingredientsDE:["100g Haferflocken","1 Schaufel Proteinpulver","250ml Griechischer Joghurt","200ml Milch","1 EL Chiasamen","Beeren"],steps:["Mix oats, protein, yogurt, milk and chia.","Cover and refrigerate overnight.","Top with berries in the morning."],stepsDE:["Haferflocken, Protein, Joghurt, Milch und Chia mischen.","Abgedeckt über Nacht kühlen.","Morgens mit Beeren toppen."],shoppingNeeds:["oats","protein powder","Greek yogurt","chia seeds","berries"],isPremium:false},
+  {name:"Avocado Egg Toast",nameDE:"Avocado-Ei Toast",timing:"morning",protein:24,carbs:30,fat:18,kcal:375,prepTime:8,desc:"Classic high-protein breakfast with healthy fats.",descDE:"Klassisches eiweißreiches Frühstück mit gesunden Fetten.",ingredients:["2 slices whole wheat bread","1 avocado","2 eggs","cherry tomatoes","salt","chili flakes","lemon juice"],ingredientsDE:["2 Scheiben Vollkornbrot","1 Avocado","2 Eier","Kirschtomaten","Salz","Chiliflocken","Zitronensaft"],steps:["Toast bread.","Mash avocado with lemon and salt.","Poach or fry eggs.","Spread avocado, top with eggs and tomatoes."],stepsDE:["Brot toasten.","Avocado mit Zitrone und Salz zerdrücken.","Eier pochieren oder braten.","Avocado aufstreichen, Eier und Tomaten drauf."],shoppingNeeds:["whole wheat bread","avocado","eggs","cherry tomatoes"],isPremium:false},
+  {name:"High Protein Smoothie Bowl",nameDE:"Protein Smoothie Bowl",timing:"morning",protein:35,carbs:42,fat:10,kcal:395,prepTime:5,desc:"Thick smoothie bowl packed with protein and antioxidants.",descDE:"Dicke Smoothie Bowl voller Protein und Antioxidantien.",ingredients:["200g frozen berries","1 scoop protein","150g Greek yogurt","50ml milk","banana","granola","coconut flakes"],ingredientsDE:["200g gefrorene Beeren","1 Schaufel Protein","150g Griechischer Joghurt","50ml Milch","Banane","Granola","Kokosflocken"],steps:["Blend berries, protein, yogurt, milk to thick smoothie.","Pour in bowl.","Top with sliced banana, granola and coconut."],stepsDE:["Beeren, Protein, Joghurt, Milch zu dickem Smoothie mixen.","In eine Schüssel gießen.","Mit Bananenscheiben, Granola und Kokos toppen."],shoppingNeeds:["frozen berries","protein powder","Greek yogurt","granola"],isPremium:false},
+  {name:"French Toast Protein",nameDE:"Protein French Toast",timing:"morning",protein:34,carbs:40,fat:11,kcal:400,prepTime:10,desc:"Indulgent high-protein French toast that tastes like a treat.",descDE:"Dekadenter Protein French Toast – schmeckt wie ein Genuss.",ingredients:["4 slices whole wheat bread","3 eggs","1 scoop vanilla protein","100ml milk","cinnamon","berries","maple syrup"],ingredientsDE:["4 Scheiben Vollkornbrot","3 Eier","1 Schaufel Vanille-Protein","100ml Milch","Zimt","Beeren","Ahornsirup"],steps:["Whisk eggs, protein, milk and cinnamon.","Soak bread slices.","Fry 2-3 min per side.","Serve with berries and light maple syrup."],stepsDE:["Eier, Protein, Milch und Zimt verquirlen.","Brotscheiben einweichen.","2-3 Min. pro Seite braten.","Mit Beeren und etwas Ahornsirup servieren."],shoppingNeeds:["whole wheat bread","eggs","vanilla protein","berries"],isPremium:false},
+  {name:"Quark Power Bowl",nameDE:"Quark Power Bowl",timing:"morning",protein:36,carbs:30,fat:5,kcal:310,prepTime:3,desc:"Super high protein bowl with low fat quark, ideal for muscle building.",descDE:"Super eiweißreiche Bowl mit Magerquark, ideal für den Muskelaufbau.",ingredients:["300g low fat quark","1 tbsp honey","50g granola","1 banana","50g blueberries","1 tbsp flaxseeds"],ingredientsDE:["300g Magerquark","1 EL Honig","50g Granola","1 Banane","50g Blaubeeren","1 EL Leinsamen"],steps:["Add quark to bowl.","Drizzle honey and mix.","Top with granola, banana slices and berries.","Sprinkle flaxseeds."],stepsDE:["Quark in eine Schüssel geben.","Honig drüber und einrühren.","Granola, Bananenscheiben und Beeren drauf.","Leinsamen bestreuen."],shoppingNeeds:["low fat quark","honey","granola","banana","blueberries"],isPremium:false},
+  // ─── SNACKS ───
+  {name:"Greek Yogurt Snack",nameDE:"Griechischer Joghurt Snack",timing:"snack",protein:20,carbs:18,fat:3,kcal:175,prepTime:2,desc:"Quick high-protein snack for between meals.",descDE:"Schneller eiweißreicher Snack für zwischendurch.",ingredients:["200g Greek yogurt 0%","100g mixed berries","1 tbsp flaxseeds","1 tsp honey"],ingredientsDE:["200g Griechischer Joghurt 0%","100g Beeren-Mix","1 EL Leinsamen","1 TL Honig"],steps:["Add yogurt to bowl.","Top with berries.","Sprinkle flaxseeds and drizzle honey."],stepsDE:["Joghurt in eine Schüssel.","Beeren drauf.","Leinsamen und Honig drüber."],shoppingNeeds:["Greek yogurt","berries","flaxseeds"],isPremium:false},
+  {name:"Cottage Cheese Bowl",nameDE:"Magerquark Bowl",timing:"snack",protein:28,carbs:22,fat:4,kcal:235,prepTime:3,desc:"Ultra high protein, low calorie snack.",descDE:"Ultra eiweißreicher, kalorienarmer Snack.",ingredients:["250g cottage cheese","1 apple","30g walnuts","cinnamon","stevia"],ingredientsDE:["250g Hüttenkäse","1 Apfel","30g Walnüsse","Zimt","Stevia"],steps:["Add cottage cheese to bowl.","Dice apple and add on top.","Sprinkle walnuts and cinnamon."],stepsDE:["Hüttenkäse in eine Schüssel.","Apfel würfeln und draufgeben.","Walnüsse und Zimt drüber."],shoppingNeeds:["cottage cheese","apple","walnuts"],isPremium:false},
+  {name:"Protein Shake Classic",nameDE:"Protein Shake Klassisch",timing:"snack",protein:30,carbs:8,fat:3,kcal:175,prepTime:1,desc:"The classic protein shake – fast, easy, effective.",descDE:"Der klassische Protein Shake – schnell, einfach, effektiv.",ingredients:["2 scoops whey protein","400ml cold water or milk","ice cubes"],ingredientsDE:["2 Schaufeln Whey Protein","400ml kaltes Wasser oder Milch","Eiswürfel"],steps:["Add protein and liquid to shaker.","Shake 20-30 seconds.","Add ice if desired."],stepsDE:["Protein und Flüssigkeit in den Shaker.","20-30 Sekunden schütteln.","Nach Belieben Eis hinzufügen."],shoppingNeeds:["whey protein"],isPremium:false},
+  {name:"Hard Boiled Eggs & Veggies",nameDE:"Hartgekochte Eier & Gemüse",timing:"snack",protein:22,carbs:10,fat:12,kcal:235,prepTime:12,desc:"Portable high-protein snack perfect for on the go.",descDE:"Portabler eiweißreicher Snack – perfekt für unterwegs.",ingredients:["4 hard boiled eggs","cucumber","carrots","cherry tomatoes","hummus","salt"],ingredientsDE:["4 hartgekochte Eier","Gurke","Möhren","Kirschtomaten","Hummus","Salz"],steps:["Boil eggs 10-12 minutes.","Peel and halve eggs.","Slice vegetables.","Serve with hummus."],stepsDE:["Eier 10-12 Min. kochen.","Schälen und halbieren.","Gemüse schneiden.","Mit Hummus servieren."],shoppingNeeds:["eggs","cucumber","carrots","hummus"],isPremium:false},
+  {name:"Protein Mug Cake",nameDE:"Protein Tassenkuchen",timing:"snack",protein:25,carbs:28,fat:8,kcal:285,prepTime:4,desc:"3-minute protein mug cake for a sweet snack without guilt.",descDE:"3-Minuten Protein-Tassenkuchen für einen süßen Snack ohne Reue.",ingredients:["1 scoop chocolate protein","3 tbsp oat flour","1 egg","3 tbsp milk","1/2 tsp baking powder","dark chocolate chips"],ingredientsDE:["1 Schaufel Schoko-Protein","3 EL Hafermehl","1 Ei","3 EL Milch","1/2 TL Backpulver","dunkle Schokoladendrops"],steps:["Mix all dry ingredients.","Add egg and milk, mix well.","Microwave 90 seconds.","Top with chocolate chips."],stepsDE:["Alle trockenen Zutaten mischen.","Ei und Milch hinzufügen, gut mischen.","90 Sekunden in die Mikrowelle.","Mit Schokoladendrops toppen."],shoppingNeeds:["chocolate protein","oat flour","eggs","dark chocolate chips"],isPremium:false},
+  {name:"Rice Cake Tuna Bites",nameDE:"Reiswaffel Thunfisch Bites",timing:"snack",protein:24,carbs:20,fat:3,kcal:205,prepTime:5,desc:"Low calorie, high protein snack with just 5 minutes prep.",descDE:"Kalorienarmer, eiweißreicher Snack in nur 5 Minuten.",ingredients:["3 rice cakes","1 can tuna","2 tbsp light cream cheese","cucumber","dill","lemon juice"],ingredientsDE:["3 Reiswaffeln","1 Dose Thunfisch","2 EL Light-Frischkäse","Gurke","Dill","Zitronensaft"],steps:["Mix tuna with cream cheese and lemon.","Slice cucumber thin.","Spread mix on rice cakes.","Top with cucumber and dill."],stepsDE:["Thunfisch mit Frischkäse und Zitrone mischen.","Gurke dünn schneiden.","Mischung auf Reiswaffeln streichen.","Mit Gurke und Dill toppen."],shoppingNeeds:["rice cakes","tuna","light cream cheese","cucumber"],isPremium:false},
+  {name:"Edamame with Sea Salt",nameDE:"Edamame mit Meersalz",timing:"snack",protein:18,carbs:14,fat:6,kcal:185,prepTime:5,desc:"Japanese plant-based protein snack, high in protein and fiber.",descDE:"Japanischer pflanzlicher Protein-Snack, reich an Protein und Ballaststoffen.",ingredients:["200g frozen edamame","sea salt","optional: soy sauce","optional: chili flakes"],ingredientsDE:["200g gefrorene Edamame","Meersalz","optional: Sojasoße","optional: Chiliflocken"],steps:["Cook edamame in salted water 5 min.","Drain well.","Season with sea salt.","Optionally add soy sauce and chili."],stepsDE:["Edamame in Salzwasser 5 Min. kochen.","Gut abtropfen.","Mit Meersalz würzen.","Optional Sojasoße und Chili dazu."],shoppingNeeds:["frozen edamame"],isPremium:false},
+  // ─── LUNCH ───
+  {name:"Tuna Wrap",nameDE:"Thunfisch Wrap",timing:"lunch",protein:38,carbs:35,fat:7,kcal:355,prepTime:5,desc:"Fast high-protein lunch wrap, ideal for meal prep.",descDE:"Schneller eiweißreicher Wrap, ideal zum Vorkochen.",ingredients:["2 cans tuna","2 whole wheat wraps","lettuce","tomato","light mayo","lemon"],ingredientsDE:["2 Dosen Thunfisch","2 Vollkorn-Wraps","Salat","Tomate","Light Mayo","Zitrone"],steps:["Mix tuna with mayo and lemon.","Lay out wraps.","Add lettuce, tomato and tuna.","Roll tightly."],stepsDE:["Thunfisch mit Mayo und Zitrone mischen.","Wraps ausbreiten.","Salat, Tomate und Thunfisch drauf.","Fest einrollen."],shoppingNeeds:["tuna","whole wheat wraps","light mayo"],isPremium:false},
+  {name:"Chicken Caesar Salad",nameDE:"Hähnchen Caesar Salat",timing:"lunch",protein:40,carbs:15,fat:14,kcal:350,prepTime:15,desc:"Classic Caesar salad with extra protein – a lunch staple.",descDE:"Klassischer Caesar Salat mit extra Protein – ein Mittagessen-Klassiker.",ingredients:["200g chicken breast","romaine lettuce","30g parmesan","croutons","caesar dressing","lemon"],ingredientsDE:["200g Hähnchenbrustfilet","Romana-Salat","30g Parmesan","Croutons","Caesar Dressing","Zitrone"],steps:["Grill chicken, slice.","Tear lettuce, add parmesan.","Toss with dressing.","Top with chicken and croutons."],stepsDE:["Hähnchen grillen, in Scheiben schneiden.","Salat zupfen, Parmesan dazu.","Mit Dressing mischen.","Mit Hähnchen und Croutons toppen."],shoppingNeeds:["chicken breast","romaine lettuce","parmesan","caesar dressing"],isPremium:false},
+  {name:"Lentil Soup",nameDE:"Linsensuppe",timing:"lunch",protein:22,carbs:45,fat:4,kcal:305,prepTime:30,desc:"Plant-based protein powerhouse – filling lentil soup.",descDE:"Pflanzliche Proteinbombe – sättigende Linsensuppe.",ingredients:["200g red lentils","1 onion","2 carrots","celery","vegetable broth","cumin","turmeric"],ingredientsDE:["200g rote Linsen","1 Zwiebel","2 Möhren","Staudensellerie","Gemüsebrühe","Kreuzkümmel","Kurkuma"],steps:["Sauté onion and carrot.","Add lentils and broth.","Simmer 20 min.","Season with cumin and turmeric."],stepsDE:["Zwiebel und Möhre anschwitzen.","Linsen und Brühe hinzufügen.","20 Min. köcheln.","Mit Kreuzkümmel und Kurkuma würzen."],shoppingNeeds:["red lentils","carrots","vegetable broth"],isPremium:false},
+  {name:"Chicken Quinoa Bowl",nameDE:"Hähnchen Quinoa Bowl",timing:"lunch",protein:44,carbs:42,fat:10,kcal:435,prepTime:20,desc:"Superfood quinoa bowl with grilled chicken and roasted veggies.",descDE:"Superfood Quinoa Bowl mit gegrilltem Hähnchen und geröstetem Gemüse.",ingredients:["200g chicken breast","150g quinoa","zucchini","bell pepper","red onion","olive oil","lemon"],ingredientsDE:["200g Hähnchenbrustfilet","150g Quinoa","Zucchini","Paprika","Rote Zwiebel","Olivenöl","Zitrone"],steps:["Cook quinoa.","Grill chicken, slice.","Roast vegetables at 200°C 15 min.","Assemble bowl."],stepsDE:["Quinoa kochen.","Hähnchen grillen, schneiden.","Gemüse bei 200°C 15 Min. rösten.","Bowl zusammenstellen."],shoppingNeeds:["chicken breast","quinoa","zucchini","bell pepper"],isPremium:false},
+  {name:"Protein Buddha Bowl",nameDE:"Protein Buddha Bowl",timing:"lunch",protein:35,carbs:48,fat:12,kcal:435,prepTime:20,desc:"Colorful plant-powered bowl with tofu, chickpeas and tahini.",descDE:"Bunte pflanzliche Bowl mit Tofu, Kichererbsen und Tahini.",ingredients:["150g firm tofu","100g chickpeas","100g brown rice","spinach","cucumber","cherry tomatoes","tahini","lemon"],ingredientsDE:["150g fester Tofu","100g Kichererbsen","100g Vollkornreis","Spinat","Gurke","Kirschtomaten","Tahini","Zitrone"],steps:["Cook rice.","Pan fry tofu and chickpeas until crispy.","Assemble bowl with all ingredients.","Drizzle tahini dressing."],stepsDE:["Reis kochen.","Tofu und Kichererbsen knusprig braten.","Bowl mit allen Zutaten zusammenstellen.","Tahini-Dressing drüber."],shoppingNeeds:["firm tofu","chickpeas","brown rice","tahini"],isPremium:false},
+  {name:"Egg Salad Sandwich",nameDE:"Eier-Salat Sandwich",timing:"lunch",protein:30,carbs:28,fat:14,kcal:355,prepTime:12,desc:"Classic egg salad on whole wheat – high protein and satisfying.",descDE:"Klassischer Eiersalat auf Vollkorn – eiweißreich und sättigend.",ingredients:["5 eggs","2 tbsp light mayo","1 tsp mustard","2 slices whole wheat bread","lettuce","salt","pepper"],ingredientsDE:["5 Eier","2 EL Light Mayo","1 TL Senf","2 Scheiben Vollkornbrot","Salat","Salz","Pfeffer"],steps:["Hard boil and chop eggs.","Mix with mayo and mustard.","Season with salt and pepper.","Serve on bread with lettuce."],stepsDE:["Eier hartkochen und hacken.","Mit Mayo und Senf mischen.","Mit Salz und Pfeffer würzen.","Auf Brot mit Salat servieren."],shoppingNeeds:["eggs","light mayo","mustard","whole wheat bread"],isPremium:false},
+  // ─── DINNER ───
+  {name:"Salmon & Veggies",nameDE:"Lachs mit Gemüse",timing:"dinner",protein:42,carbs:12,fat:18,kcal:385,prepTime:20,desc:"Omega-3 rich salmon dinner with low carbs and high protein.",descDE:"Omega-3 reicher Lachs mit wenig Carbs und viel Protein.",ingredients:["200g salmon fillet","200g asparagus","1 lemon","2 garlic cloves","1 tbsp olive oil","dill"],ingredientsDE:["200g Lachsfilet","200g Spargel","1 Zitrone","2 Knoblauchzehen","1 EL Olivenöl","Dill"],steps:["Preheat oven 200°C.","Season salmon with garlic and lemon.","Place with asparagus on baking sheet.","Bake 15-18 min, garnish with dill."],stepsDE:["Ofen auf 200°C vorheizen.","Lachs mit Knoblauch und Zitrone würzen.","Mit Spargel auf Blech legen.","15-18 Min. backen, mit Dill garnieren."],shoppingNeeds:["salmon","asparagus","lemon"],isPremium:false},
+  {name:"Chicken Stir Fry",nameDE:"Hähnchen Pfannengericht",timing:"dinner",protein:45,carbs:18,fat:10,kcal:345,prepTime:15,desc:"Quick Asian-style stir fry with vegetables and tender chicken.",descDE:"Schnelles asiatisches Pfannengericht mit Gemüse und zartem Hähnchen.",ingredients:["200g chicken breast","mixed vegetables","2 tbsp soy sauce","1 tbsp oyster sauce","garlic","ginger","sesame oil"],ingredientsDE:["200g Hähnchenbrustfilet","gemischtes Gemüse","2 EL Sojasoße","1 EL Austernsauce","Knoblauch","Ingwer","Sesamöl"],steps:["Slice chicken thin.","Heat wok with sesame oil.","Stir fry chicken 5 min.","Add veggies, sauces and stir fry 3 min."],stepsDE:["Hähnchen dünn schneiden.","Wok mit Sesamöl erhitzen.","Hähnchen 5 Min. braten.","Gemüse und Saucen dazu, 3 Min. braten."],shoppingNeeds:["chicken breast","mixed vegetables","soy sauce","oyster sauce"],isPremium:false},
+  {name:"Baked Cod with Spinach",nameDE:"Gebratener Kabeljau mit Spinat",timing:"dinner",protein:44,carbs:8,fat:8,kcal:285,prepTime:20,desc:"Light and lean white fish dinner, extremely high protein.",descDE:"Leichtes mageres Weißfisch-Abendessen, extrem eiweißreich.",ingredients:["200g cod fillet","200g fresh spinach","cherry tomatoes","3 garlic cloves","1 tbsp olive oil","lemon"],ingredientsDE:["200g Kabeljaufilet","200g frischer Spinat","Kirschtomaten","3 Knoblauchzehen","1 EL Olivenöl","Zitrone"],steps:["Preheat oven 180°C.","Place cod in baking dish.","Wilt spinach with garlic in pan.","Top cod with spinach and tomatoes, bake 15 min."],stepsDE:["Ofen auf 180°C vorheizen.","Kabeljau in Auflaufform legen.","Spinat mit Knoblauch in der Pfanne zusammenfallen lassen.","Kabeljau mit Spinat und Tomaten belegen, 15 Min. backen."],shoppingNeeds:["cod fillet","fresh spinach","cherry tomatoes"],isPremium:false},
+  {name:"Turkey Stuffed Peppers",nameDE:"Gefüllte Paprika mit Pute",timing:"dinner",protein:40,carbs:22,fat:8,kcal:325,prepTime:35,desc:"Colorful stuffed peppers with lean turkey mince and rice.",descDE:"Bunte gefüllte Paprika mit magerem Putenhack und Reis.",ingredients:["4 bell peppers","200g turkey mince","100g rice","1 can tomatoes","onion","garlic","herbs"],ingredientsDE:["4 Paprika","200g Putenhack","100g Reis","1 Dose Tomaten","Zwiebel","Knoblauch","Kräuter"],steps:["Cook rice.","Fry turkey with onion and garlic.","Mix turkey, rice and tomatoes.","Fill peppers, bake 200°C 25 min."],stepsDE:["Reis kochen.","Putenhack mit Zwiebel und Knoblauch anbraten.","Hack, Reis und Tomaten mischen.","Paprika füllen, bei 200°C 25 Min. backen."],shoppingNeeds:["bell peppers","turkey mince","rice","canned tomatoes"],isPremium:false},
+  {name:"Beef Steak & Broccoli",nameDE:"Rindersteak & Brokkoli",timing:"dinner",protein:50,carbs:10,fat:16,kcal:385,prepTime:15,desc:"Classic bodybuilder dinner – lean steak with broccoli.",descDE:"Klassisches Bodybuilder-Abendessen – mageres Steak mit Brokkoli.",ingredients:["200g sirloin steak","300g broccoli","2 garlic cloves","1 tbsp olive oil","salt","pepper","rosemary"],ingredientsDE:["200g Rumpsteak","300g Brokkoli","2 Knoblauchzehen","1 EL Olivenöl","Salz","Pfeffer","Rosmarin"],steps:["Season steak with salt and pepper.","Sear in hot pan 3-4 min per side.","Rest 5 min before slicing.","Steam broccoli with garlic."],stepsDE:["Steak mit Salz und Pfeffer würzen.","In heißer Pfanne 3-4 Min. pro Seite anbraten.","5 Min. ruhen lassen, dann schneiden.","Brokkoli mit Knoblauch dämpfen."],shoppingNeeds:["sirloin steak","broccoli","olive oil"],isPremium:false},
+  {name:"Chicken Tikka Masala Light",nameDE:"Chicken Tikka Masala Light",timing:"dinner",protein:42,carbs:28,fat:8,kcal:355,prepTime:25,desc:"Indian-spiced chicken curry lightened up – big flavors, lean protein.",descDE:"Indisches Hähnchen-Curry leicht gemacht – viel Geschmack, mageres Protein.",ingredients:["200g chicken breast","1 can tomatoes","100ml Greek yogurt","onion","garlic","ginger","garam masala","cumin","100g rice"],ingredientsDE:["200g Hähnchenbrustfilet","1 Dose Tomaten","100ml Griechischer Joghurt","Zwiebel","Knoblauch","Ingwer","Garam Masala","Kreuzkümmel","100g Reis"],steps:["Marinate chicken in yogurt and spices 10 min.","Cook chicken, set aside.","Fry onion, garlic, ginger.","Add tomatoes and chicken, simmer 15 min.","Serve with rice."],stepsDE:["Hähnchen 10 Min. in Joghurt und Gewürzen marinieren.","Hähnchen braten, beiseitelegen.","Zwiebel, Knoblauch, Ingwer anbraten.","Tomaten und Hähnchen dazu, 15 Min. köcheln.","Mit Reis servieren."],shoppingNeeds:["chicken breast","canned tomatoes","Greek yogurt","garam masala"],isPremium:false},
+  {name:"Zucchini Noodles & Meatballs",nameDE:"Zucchini Nudeln & Fleischbällchen",timing:"dinner",protein:38,carbs:14,fat:12,kcal:320,prepTime:20,desc:"Low carb pasta alternative with high-protein turkey meatballs.",descDE:"Low-Carb Nudel-Alternative mit eiweißreichen Puten-Fleischbällchen.",ingredients:["3 zucchini","200g turkey mince","egg","garlic","herbs","marinara sauce","parmesan"],ingredientsDE:["3 Zucchini","200g Putenhack","Ei","Knoblauch","Kräuter","Marinara-Soße","Parmesan"],steps:["Spiralize zucchini into noodles.","Mix turkey with egg, garlic and herbs.","Form meatballs, bake 200°C 15 min.","Heat marinara, serve over zucchini noodles with meatballs."],stepsDE:["Zucchini zu Nudeln spiralisieren.","Pute mit Ei, Knoblauch und Kräutern mischen.","Bällchen formen, bei 200°C 15 Min. backen.","Marinara erhitzen, über Zucchini-Nudeln mit Bällchen servieren."],shoppingNeeds:["zucchini","turkey mince","eggs","marinara sauce"],isPremium:false},
+  // ─── ANY ───
+  {name:"Protein Smoothie Green",nameDE:"Grüner Protein-Smoothie",timing:"any",protein:30,carbs:28,fat:6,kcal:285,prepTime:3,desc:"Spinach-based green protein smoothie full of micronutrients.",descDE:"Spinat-basierter grüner Protein-Smoothie voller Mikronährstoffe.",ingredients:["2 handfuls spinach","1 scoop vanilla protein","1 banana","200ml almond milk","1 tbsp almond butter","ice"],ingredientsDE:["2 Hände voll Spinat","1 Schaufel Vanilla-Protein","1 Banane","200ml Mandelmilch","1 EL Mandelbutter","Eis"],steps:["Add all ingredients to blender.","Blend until completely smooth.","Drink immediately."],stepsDE:["Alle Zutaten in den Mixer.","Komplett glatt mixen.","Sofort trinken."],shoppingNeeds:["spinach","vanilla protein","banana","almond milk"],isPremium:false},
+  {name:"Cottage Cheese Toast",nameDE:"Hüttenkäse Toast",timing:"any",protein:26,carbs:24,fat:5,kcal:245,prepTime:3,desc:"Simple high-protein toast for any time of day.",descDE:"Einfacher eiweißreicher Toast für jede Tageszeit.",ingredients:["2 slices whole wheat bread","150g cottage cheese","cherry tomatoes","fresh herbs","salt","pepper","olive oil drizzle"],ingredientsDE:["2 Scheiben Vollkornbrot","150g Hüttenkäse","Kirschtomaten","frische Kräuter","Salz","Pfeffer","Olivenöl"],steps:["Toast bread.","Spread cottage cheese generously.","Top with halved cherry tomatoes.","Season and drizzle olive oil."],stepsDE:["Brot toasten.","Großzügig Hüttenkäse aufstreichen.","Mit halbierten Kirschtomaten belegen.","Würzen und Olivenöl drüber."],shoppingNeeds:["whole wheat bread","cottage cheese","cherry tomatoes"],isPremium:false}
+];
+
+// ═══ HELPERS ═══
+function setLang(l){lang=l;document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.textContent===l.toUpperCase()));document.querySelectorAll('[data-'+l+']').forEach(el=>el.textContent=el.getAttribute('data-'+l));document.querySelectorAll('[data-'+l+'-placeholder]').forEach(el=>el.placeholder=el.getAttribute('data-'+l+'-placeholder'));}
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.getElementById('nav'+p.charAt(0).toUpperCase()+p.slice(1)).classList.add('active');if(p==='shop')renderShop();if(p==='browse')renderBrowse();if(p==='tracker')renderTracker();if(p==='supps')renderSupps();if(p==='profile')renderProfile();}
+function selTiming(el){document.querySelectorAll('.tc').forEach(c=>c.classList.remove('active'));el.classList.add('active');currentTiming=el.dataset.timing;}
+function badgeHTML(timing){const B={pre:{cls:'bp',de:'Pre-Workout',en:'Pre-Workout'},post:{cls:'bpo',de:'Post-Workout',en:'Post-Workout'},morning:{cls:'bm',de:'Frühstück',en:'Breakfast'},any:{cls:'ba',de:'Alle',en:'Any'},dinner:{cls:'bm',de:'Abendessen',en:'Dinner'},lunch:{cls:'ba',de:'Mittagessen',en:'Lunch'},snack:{cls:'bs',de:'Snack',en:'Snack'}};const b=B[timing]||B.any;return`<span class="rb ${b.cls}">${lang==='de'?b.de:b.en}</span>`;}
+function macroRow(p,c,f,k){return`<div class="mp prot"><div class="mv">${p}g</div><div class="ml">Protein</div></div><div class="mp carb"><div class="mv">${c}g</div><div class="ml">Carbs</div></div><div class="mp fat"><div class="mv">${f}g</div><div class="ml">Fett</div></div><div class="mp kcal"><div class="mv">${k}</div><div class="ml">kcal</div></div>`;}
+async function callAI(prompt,img,mediaType){const msgs=img?[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mediaType,data:img}},{type:'text',text:prompt}]}]:[{role:'user',content:prompt}];const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:msgs})});const d=await r.json();return d.content?.find(c=>c.type==='text')?.text||'{}';}
+
+// ═══ SCAN ═══
+document.getElementById('fileInput').addEventListener('change',async function(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async function(ev){
+    document.getElementById('previewImg').src=ev.target.result;
+    document.getElementById('photoArea').classList.add('hp');
+    document.getElementById('aiLoading').style.display='block';
+    document.getElementById('ingredientsFound').style.display='none';
+    document.getElementById('recipesLabel').style.display='none';
+    document.getElementById('recipeCards').innerHTML='';
+    try{
+      const b64=ev.target.result.split(',')[1];
+      const tl={any:'any meal',morning:'breakfast',pre:'pre-workout',post:'post-workout',lunch:'lunch',dinner:'dinner',snack:'snack'}[currentTiming];
+      const gl={muscle:'muscle building (high protein)',fat:'fat loss (high protein low carbs)',endurance:'endurance (balanced)',health:'healthy eating'}[currentGoal];
+      const txt=await callAI(`Analyze fridge image. Return ONLY valid JSON no markdown:\n{"ingredients":["egg"],"recipes":[{"name":"Name","nameDE":"Name DE","timing":"${currentTiming}","protein":35,"carbs":40,"fat":8,"kcal":450,"prepTime":10,"desc":"desc","descDE":"desc DE","ingredients":["100g chicken"],"ingredientsDE":["100g Hähnchen"],"steps":["Step 1"],"stepsDE":["Schritt 1"],"isPremium":false,"shoppingNeeds":["item1"]}]}\nCreate 3 recipes for ${tl} meal and ${gl}. First 2 isPremium:false, last 1 isPremium:true.`,b64,file.type||'image/jpeg');
+      let parsed={};try{parsed=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(e){}
+      document.getElementById('aiLoading').style.display='none';
+      if(parsed.ingredients?.length){document.getElementById('ingredientTags').innerHTML=parsed.ingredients.map(i=>`<span class="itag">${i}</span>`).join('');document.getElementById('ingredientsFound').style.display='block';}
+      if(parsed.recipes?.length){currentRecipes=parsed.recipes;document.getElementById('recipesLabel').style.display='block';document.getElementById('recipeCards').innerHTML=parsed.recipes.map((r,i)=>rcHTML(r,i)).join('');}
+    }catch(err){document.getElementById('aiLoading').style.display='none';document.getElementById('recipeCards').innerHTML=`<div style="padding:16px 0;color:var(--red);font-size:14px;">Fehler. Bitte auf GitHub Pages hosten.</div>`;}
+  };reader.readAsDataURL(file);
+});
+
+// ═══ RECIPE CARD HTML ═══
+function rcHTML(r,i){
+  const name=lang==='de'?(r.nameDE||r.name):r.name;
+  const desc=lang==='de'?(r.descDE||r.desc):r.desc;
+  const pw=r.isPremium?'pwrap':'';
+  const click=r.isPremium?'':'onclick="openModal(this)" data-idx="'+i+'"';
+  return`<div class="${pw}"><div class="rc" ${click} data-recipe='${JSON.stringify(r).replace(/'/g,"&#39;")}'>
+    <div class="rcb"><div class="rt"><div class="rn">${name}</div>${badgeHTML(r.timing)}</div>
+    <div class="rd">${desc}</div>
+    <div class="mr">${macroRow(r.protein,r.carbs,r.fat,r.kcal)}</div></div>
+    <div class="rf"><div class="rt2">⏱ ${r.prepTime} min</div>
+    <div class="rf-btns">
+      <button class="btn-shop" onclick="event.stopPropagation();addRToShop(this)" data-recipe='${JSON.stringify(r).replace(/'/g,"&#39;")}'>+ Einkauf</button>
+      <button class="btn-track" onclick="event.stopPropagation();addRToTracker(this)" data-recipe='${JSON.stringify(r).replace(/'/g,"&#39;")}'>+ Tracker</button>
+    </div></div>
+  </div></div>`;}
+
+function addRToShop(btn){const r=JSON.parse(btn.dataset.recipe.replace(/&#39;/g,"'"));(r.shoppingNeeds||[]).forEach(item=>{if(!shopItems.find(s=>s.name.toLowerCase()===item.toLowerCase())){shopItems.push({id:Date.now()+Math.random(),name:item,checked:false,category:lang==='de'?'Rezept':'Recipe'});}addToHistory(item);});saveShop();alert(lang==='de'?'Zur Einkaufsliste hinzugefügt!':'Added to shopping list!');}
+function addRToTracker(btn){const r=JSON.parse(btn.dataset.recipe.replace(/&#39;/g,"'"));const name=lang==='de'?(r.nameDE||r.name):r.name;addMealLog(name,r.kcal,r.protein,r.carbs,r.fat);alert(lang==='de'?'Zum Tracker hinzugefügt!':'Added to tracker!');showPage('tracker');}
+
+// ═══ MODAL ═══
+function openModal(el){
+  const r=JSON.parse(el.dataset.recipe.replace(/&#39;/g,"'"));
+  document.getElementById('modalTitle').textContent=lang==='de'?(r.nameDE||r.name):r.name;
+  document.getElementById('modalBadge').innerHTML=badgeHTML(r.timing);
+  document.getElementById('modalMacros').innerHTML=macroRow(r.protein,r.carbs,r.fat,r.kcal);
+  const ings=lang==='de'?(r.ingredientsDE||r.ingredients):r.ingredients;
+  document.getElementById('modalIngs').innerHTML=ings.map(i=>`<span class="itag">${i}</span>`).join('');
+  const steps=lang==='de'?(r.stepsDE||r.steps):r.steps;
+  document.getElementById('modalSteps').innerHTML=steps.map((s,i)=>`<div class="sli"><div class="sln">${i+1}</div><div class="slt">${s}</div></div>`).join('');
+  document.getElementById('modalShopBtn').onclick=()=>{addRToShop({dataset:{recipe:JSON.stringify(r)}});closeModal();};
+  document.getElementById('modalTrackBtn').onclick=()=>{const name=lang==='de'?(r.nameDE||r.name):r.name;addMealLog(name,r.kcal,r.protein,r.carbs,r.fat);alert(lang==='de'?'Zum Tracker hinzugefügt!':'Added to tracker!');closeModal();};
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');}
+
+// ═══ VIDEO ═══
+async function analyzeVideo(){
+  const url=document.getElementById('videoUrl').value.trim();if(!url)return;
+  document.getElementById('videoLoading').style.display='block';document.getElementById('videoResult').style.display='none';
+  try{
+    const txt=await callAI(`Based on this food/fitness video URL: "${url}" - create a realistic high-protein fitness recipe. Return ONLY valid JSON:\n{"title":"Title","titleDE":"Titel DE","platform":"YouTube/TikTok","protein":35,"carbs":40,"fat":8,"kcal":450,"note":"Recipe based on video URL. Watch original for exact details.","noteDE":"Rezept basierend auf Video-URL. Original für genaue Details ansehen.","ingredients":["200g chicken"],"ingredientsDE":["200g Hähnchen"],"steps":["Step 1"],"stepsDE":["Schritt 1"],"shoppingNeeds":["item1"]}`);
+    let r={};try{r=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(e){}
+    document.getElementById('videoLoading').style.display='none';
+    if(r.title){
+      videoRecipeData=r;
+      document.getElementById('vTitle').textContent=lang==='de'?(r.titleDE||r.title):r.title;
+      document.getElementById('vSource').innerHTML=`📺 ${r.platform||'Video'} · <a href="${url}" target="_blank" style="color:var(--blue);">${lang==='de'?'Original ansehen':'Watch original'}</a>`;
+      document.getElementById('vNote').textContent=lang==='de'?(r.noteDE||r.note):r.note;
+      document.getElementById('vMacros').innerHTML=macroRow(r.protein,r.carbs,r.fat,r.kcal);
+      const ings=lang==='de'?(r.ingredientsDE||r.ingredients):r.ingredients;
+      document.getElementById('vIngs').innerHTML=ings.map(i=>`<span class="itag">${i}</span>`).join('');
+      const steps=lang==='de'?(r.stepsDE||r.steps):r.steps;
+      document.getElementById('vSteps').innerHTML=steps.map((s,i)=>`<div class="sli"><div class="sln">${i+1}</div><div class="slt">${s}</div></div>`).join('');
+      document.getElementById('videoResult').style.display='block';
+    }
+  }catch(err){document.getElementById('videoLoading').style.display='none';}
+}
+function addVideoToShop(){if(!videoRecipeData?.shoppingNeeds)return;videoRecipeData.shoppingNeeds.forEach(item=>{if(!shopItems.find(s=>s.name.toLowerCase()===item.toLowerCase()))shopItems.push({id:Date.now()+Math.random(),name:item,checked:false,category:'Video Rezept'});addToHistory(item);});saveShop();alert(lang==='de'?'Zur Einkaufsliste hinzugefügt!':'Added to shopping list!');}
+function logVideoMeal(){if(!videoRecipeData)return;const t=lang==='de'?(videoRecipeData.titleDE||videoRecipeData.title):videoRecipeData.title;addMealLog(t,videoRecipeData.kcal,videoRecipeData.protein,videoRecipeData.carbs,videoRecipeData.fat);showPage('tracker');}
+
+// ═══ BROWSE ═══
+function setBF(el){document.querySelectorAll('.fc').forEach(c=>c.classList.remove('active'));el.classList.add('active');browseFilter=el.dataset.filter;renderBrowse();}
+function renderBrowse(){const f=browseFilter==='all'?SR:SR.filter(r=>r.timing===browseFilter);document.getElementById('browseList').innerHTML=f.map(r=>rcHTML(r,SR.indexOf(r))).join('');}
+
+// ═══ FOOD SEARCH ═══
+async function searchFood(){
+  const q=document.getElementById('foodSearch').value.trim();if(!q)return;
+  document.getElementById('foodLoading').style.display='block';document.getElementById('foodResult').style.display='none';
+  try{
+    const txt=await callAI(`Return nutrition data for "${q}" per 100g. ONLY valid JSON: {"name":"${q}","protein":0,"carbs":0,"fat":0,"kcal":0,"fiber":0}\nUse realistic average values. No markdown.`);
+    let d={};try{d=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(e){}
+    document.getElementById('foodLoading').style.display='none';
+    if(d.kcal!==undefined){
+      foodResultData=d;
+      document.getElementById('frName').textContent=d.name||q;
+      document.getElementById('frMacros').innerHTML=macroRow(d.protein,d.carbs,d.fat,d.kcal);
+      document.getElementById('frGrams').value='100';
+      updateFoodCalc();
+      document.getElementById('foodResult').style.display='block';
+    }
+  }catch(err){document.getElementById('foodLoading').style.display='none';}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const gi=document.getElementById('frGrams');
+  if(gi)gi.addEventListener('input',updateFoodCalc);
+});
+function updateFoodCalc(){
+  if(!foodResultData)return;
+  const g=parseFloat(document.getElementById('frGrams').value)||100;
+  const f=g/100;
+  document.getElementById('frCalcLabel').textContent=`→ ${Math.round(foodResultData.kcal*f)} kcal · ${Math.round(foodResultData.protein*f)}g P`;
+}
+function addFoodToTracker(){
+  if(!foodResultData)return;
+  const g=parseFloat(document.getElementById('frGrams').value)||100;
+  const f=g/100;
+  addMealLog(`${foodResultData.name} (${g}g)`,Math.round(foodResultData.kcal*f),Math.round(foodResultData.protein*f),Math.round(foodResultData.carbs*f),Math.round(foodResultData.fat*f));
+  document.getElementById('foodResult').style.display='none';
+  document.getElementById('foodSearch').value='';
+  renderTracker();
+  alert(lang==='de'?'Zum Tracker hinzugefügt!':'Added to tracker!');
+}
+
+// ═══ BARCODE ═══
+function toggleBarcodeScanner(){const a=document.getElementById('barcodeArea');a.style.display=a.style.display==='none'?'block':'none';}
+document.addEventListener('DOMContentLoaded',()=>{
+  const bi=document.getElementById('barcodeFileInput');
+  if(bi)bi.addEventListener('change',async function(e){
+    const file=e.target.files[0];if(!file)return;
+    document.getElementById('barcodeLoading').style.display='block';
+    document.getElementById('barcodeResult').style.display='none';
+    const reader=new FileReader();
+    reader.onload=async function(ev){
+      const b64=ev.target.result.split(',')[1];
+      try{
+        const txt=await callAI(`Look at this product image. Identify the product and return its nutrition data per 100g. Return ONLY valid JSON: {"name":"Product Name","protein":0,"carbs":0,"fat":0,"kcal":0}\nIf you can see a barcode or product label, use that info. Otherwise estimate based on what you see.`,b64,file.type||'image/jpeg');
+        let d={};try{d=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(e){}
+        document.getElementById('barcodeLoading').style.display='none';
+        if(d.name){
+          barcodeResultData=d;
+          document.getElementById('brName').textContent=d.name;
+          document.getElementById('brMacros').innerHTML=macroRow(d.protein,d.carbs,d.fat,d.kcal);
+          document.getElementById('barcodeResult').style.display='block';
+        }
+      }catch(err){document.getElementById('barcodeLoading').style.display='none';}
+    };reader.readAsDataURL(file);
+  });
+});
+function addBarcodeToTracker(){if(!barcodeResultData)return;addMealLog(barcodeResultData.name,barcodeResultData.kcal,barcodeResultData.protein,barcodeResultData.carbs,barcodeResultData.fat);document.getElementById('barcodeResult').style.display='none';renderTracker();alert(lang==='de'?'Zum Tracker hinzugefügt!':'Added to tracker!');}
+
+// ═══ TRACKER ═══
+function changeDay(d){const dt=new Date(trackerDate);dt.setDate(dt.getDate()+d);trackerDate=dt.toISOString().slice(0,10);renderTracker();}
+function renderTracker(){
+  const today=new Date().toISOString().slice(0,10);
+  const dt=new Date(trackerDate);
+  const lbl=trackerDate===today?(lang==='de'?'Heute':'Today'):dt.toLocaleDateString(lang==='de'?'de-AT':'en-US',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('dateLabel').textContent=lbl;
+  const logs=getLogsForDate(trackerDate);
+  const t=logs.reduce((a,m)=>({kcal:a.kcal+(m.kcal||0),protein:a.protein+(m.protein||0),carbs:a.carbs+(m.carbs||0),fat:a.fat+(m.fat||0)}),{kcal:0,protein:0,carbs:0,fat:0});
+  document.getElementById('kcalVal').textContent=t.kcal;
+  document.getElementById('kcalSub').textContent=`/ ${macroGoals.kcal} kcal`;
+  document.getElementById('kcalBar').style.width=Math.min(100,t.kcal/macroGoals.kcal*100)+'%';
+  document.getElementById('pVal').textContent=t.protein+'g';document.getElementById('pBar').style.width=Math.min(100,t.protein/macroGoals.protein*100)+'%';
+  document.getElementById('cVal').textContent=t.carbs+'g';document.getElementById('cBar').style.width=Math.min(100,t.carbs/macroGoals.carbs*100)+'%';
+  document.getElementById('fVal').textContent=t.fat+'g';document.getElementById('fBar').style.width=Math.min(100,t.fat/macroGoals.fat*100)+'%';
+  document.getElementById('mealsLogged').innerHTML=logs.length===0?`<div style="color:var(--text3);font-size:13px;padding:10px 20px;">${lang==='de'?'Noch keine Mahlzeiten':'No meals logged'}</div>`:logs.map(m=>`<div class="mli-item"><div><div class="mli-name">${m.name}</div><div class="mli-macros">${m.kcal}kcal · ${m.protein}g P · ${m.carbs}g C · ${m.fat}g F</div></div><button class="mli-del" onclick="delMeal('${m.id}')">×</button></div>`).join('');
+}
+function getLogsForDate(d){const a=JSON.parse(localStorage.getItem('ff_tracker')||'{}');return a[d]||[];}
+function logMeal(){const name=document.getElementById('mealName').value.trim()||(lang==='de'?'Mahlzeit':'Meal');addMealLog(name,parseInt(document.getElementById('logKcal').value)||0,parseInt(document.getElementById('logProtein').value)||0,parseInt(document.getElementById('logCarbs').value)||0,parseInt(document.getElementById('logFat').value)||0);['mealName','logKcal','logProtein','logCarbs','logFat'].forEach(id=>document.getElementById(id).value='');renderTracker();}
+function addMealLog(name,kcal,protein,carbs,fat){const a=JSON.parse(localStorage.getItem('ff_tracker')||'{}');if(!a[trackerDate])a[trackerDate]=[];a[trackerDate].push({id:Date.now().toString(),name,kcal,protein,carbs,fat});localStorage.setItem('ff_tracker',JSON.stringify(a));}
+function delMeal(id){const a=JSON.parse(localStorage.getItem('ff_tracker')||'{}');if(a[trackerDate])a[trackerDate]=a[trackerDate].filter(m=>m.id!==id);localStorage.setItem('ff_tracker',JSON.stringify(a));renderTracker();}
+
+// ═══ SUPPLEMENTS ═══
+function addSupp(){const name=document.getElementById('suppName').value.trim();if(!name)return;supplements.push({id:Date.now(),name,dose:document.getElementById('suppDose').value.trim(),time:document.getElementById('suppTime').value.trim(),takenDates:[],streak:0});saveSupps();['suppName','suppDose','suppTime'].forEach(id=>document.getElementById(id).value='');renderSupps();}
+function toggleSupp(id){const s=supplements.find(x=>x.id===id);if(!s)return;const today=new Date().toISOString().slice(0,10);if(s.takenDates.includes(today)){s.takenDates=s.takenDates.filter(d=>d!==today);}else{s.takenDates.push(today);s.streak=(s.streak||0)+1;}saveSupps();renderSupps();}
+function delSupp(id){supplements=supplements.filter(s=>s.id!==id);saveSupps();renderSupps();}
+function saveSupps(){localStorage.setItem('ff_supps',JSON.stringify(supplements));}
+function renderSupps(){
+  const today=new Date().toISOString().slice(0,10);
+  const taken=supplements.filter(s=>s.takenDates.includes(today)).length;
+  const total=supplements.length;
+  const pct=total===0?0:Math.round(taken/total*100);
+  document.getElementById('suppPLabel').textContent=`${taken} / ${total} ${lang==='de'?'heute eingenommen':'taken today'}`;
+  document.getElementById('suppPBar').style.width=pct+'%';
+  document.getElementById('suppPSub').textContent=pct===100?(lang==='de'?'✓ Alle eingenommen!':'✓ All taken!'):(lang==='de'?'Hake ab wenn eingenommen':'Check off when taken');
+  document.getElementById('suppList').innerHTML=supplements.length===0?`<div class="es"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg><p>${lang==='de'?'Noch keine Supplements':'No supplements yet'}</p></div>`:supplements.map(s=>{const iT=s.takenDates.includes(today);return`<div class="si ${iT?'taken':''}"><div class="sc ${iT?'done':''}" onclick="toggleSupp(${s.id})">${iT?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':''}</div><div class="sin"><div class="sn">${s.name}</div><div class="sd">${s.dose||''} ${s.time?'· '+s.time:''}</div>${s.streak>1?`<div class="ss">🔥 ${s.streak} ${lang==='de'?'Tage':'days'}</div>`:''}</div><button class="sdel" onclick="delSupp(${s.id})">×</button></div>`;}).join('');
+}
+
+// ═══ SHOPPING ═══
+function addShopItem(){const input=document.getElementById('shopInput');const name=input.value.trim();if(!name)return;shopItems.push({id:Date.now(),name,checked:false,category:lang==='de'?'Manuell':'Manual'});addToHistory(name);saveShop();input.value='';renderShop();}
+function addToHistory(item){const ex=buyHistory.find(h=>h.name.toLowerCase()===item.toLowerCase());if(ex)ex.count++;else buyHistory.push({name:item,count:1});buyHistory.sort((a,b)=>b.count-a.count);localStorage.setItem('ff_history',JSON.stringify(buyHistory));}
+function toggleCheck(id){const item=shopItems.find(s=>s.id===id);if(item)item.checked=!item.checked;saveShop();renderShop();}
+function deleteItem(id){shopItems=shopItems.filter(s=>s.id!==id);saveShop();renderShop();}
+function clearChecked(){shopItems=shopItems.filter(s=>!s.checked);saveShop();renderShop();}
+function saveShop(){localStorage.setItem('ff_shop',JSON.stringify(shopItems));}
+function addSugg(name){if(!shopItems.find(s=>s.name.toLowerCase()===name.toLowerCase())){shopItems.push({id:Date.now(),name,checked:false,category:lang==='de'?'Vorschläge':'Suggestions'});addToHistory(name);saveShop();renderShop();}}
+function renderShop(){
+  const sugg=buyHistory.filter(h=>!shopItems.find(s=>s.name.toLowerCase()===h.name.toLowerCase())).slice(0,6);
+  if(sugg.length>0){document.getElementById('suggestionsWrap').style.display='block';document.getElementById('suggestionsChips').innerHTML=sugg.map(s=>`<div class="sc2" onclick="addSugg('${s.name}')">+ ${s.name} <span style="color:var(--text3);font-size:10px;">${s.count}x</span></div>`).join('');}else document.getElementById('suggestionsWrap').style.display='none';
+  if(shopItems.length===0){document.getElementById('shopCats').innerHTML=`<div class="es"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><p>${lang==='de'?'Liste ist leer':'List is empty'}</p></div>`;return;}
+  const cats={};shopItems.forEach(item=>{if(!cats[item.category])cats[item.category]=[];cats[item.category].push(item);});
+  document.getElementById('shopCats').innerHTML=Object.entries(cats).map(([cat,items])=>`<div><div class="sct">${cat}</div><div class="sitems">${items.map(item=>`<div class="sitem ${item.checked?'checked':''}"><div class="sch ${item.checked?'done':''}" onclick="toggleCheck(${item.id})">${item.checked?'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':''}</div><span class="sin2">${item.name}</span><button class="sdel2" onclick="deleteItem(${item.id})">×</button></div>`).join('')}</div></div>`).join('');
+}
+
+// ═══ PROFILE ═══
+function saveProfile(){
+  profile={age:parseInt(document.getElementById('pAge').value)||0,height:parseInt(document.getElementById('pHeight').value)||0,weight:parseInt(document.getElementById('pWeight').value)||0,goalWeight:parseInt(document.getElementById('pGoalWeight').value)||0,gender:document.getElementById('pGender').value,activity:parseFloat(document.getElementById('pActivity').value)||1.55,gymDays:parseInt(document.getElementById('pGymDays').value)||0};
+  localStorage.setItem('ff_profile',JSON.stringify(profile));
+  renderProfile();
+}
+function saveMacroGoals(){macroGoals={kcal:parseInt(document.getElementById('gKcal').value)||2000,protein:parseInt(document.getElementById('gProtein').value)||150,carbs:parseInt(document.getElementById('gCarbs').value)||200,fat:parseInt(document.getElementById('gFat').value)||60};localStorage.setItem('ff_mgoals',JSON.stringify(macroGoals));}
+function selGoal(el){document.querySelectorAll('.gb').forEach(b=>b.classList.remove('active'));el.classList.add('active');currentGoal=el.dataset.goal;localStorage.setItem('ff_goal',currentGoal);}
+function calcMacros(){
+  const p=profile;if(!p.weight||!p.height||!p.age)return alert(lang==='de'?'Bitte Körperdaten ausfüllen.':'Please fill in body data.');
+  const bmr=p.gender==='f'?(447.6+9.2*p.weight+3.1*p.height-4.3*p.age):(88.4+13.4*p.weight+4.8*p.height-5.7*p.age);
+  const tdee=Math.round(bmr*p.activity);
+  let targetKcal=tdee,protein=Math.round(p.weight*2.2),fat=Math.round(p.weight*0.8);
+  if(currentGoal==='muscle')targetKcal=tdee+300;
+  if(currentGoal==='fat')targetKcal=tdee-400;
+  const carbs=Math.round((targetKcal-protein*4-fat*9)/4);
+  document.getElementById('gKcal').value=targetKcal;
+  document.getElementById('gProtein').value=protein;
+  document.getElementById('gCarbs').value=Math.max(50,carbs);
+  document.getElementById('gFat').value=fat;
+  saveMacroGoals();
+}
+function renderProfile(){
+  const p=profile;
+  // Load saved values
+  if(p.age)document.getElementById('pAge').value=p.age;
+  if(p.height)document.getElementById('pHeight').value=p.height;
+  if(p.weight)document.getElementById('pWeight').value=p.weight;
+  if(p.goalWeight)document.getElementById('pGoalWeight').value=p.goalWeight;
+  if(p.gender)document.getElementById('pGender').value=p.gender;
+  if(p.activity)document.getElementById('pActivity').value=p.activity;
+  if(p.gymDays)document.getElementById('pGymDays').value=p.gymDays;
+  // Load macro goals
+  document.getElementById('gKcal').value=macroGoals.kcal;
+  document.getElementById('gProtein').value=macroGoals.protein;
+  document.getElementById('gCarbs').value=macroGoals.carbs;
+  document.getElementById('gFat').value=macroGoals.fat;
+  // BMI & stats
+  if(p.weight&&p.height){
+    const bmi=p.weight/((p.height/100)**2);
+    document.getElementById('bmiVal').textContent=bmi.toFixed(1);
+    const bmiStatus=bmi<18.5?(lang==='de'?'Untergewicht':'Underweight'):bmi<25?(lang==='de'?'Normalgewicht ✓':'Normal weight ✓'):bmi<30?(lang==='de'?'Übergewicht':'Overweight'):(lang==='de'?'Adipositas':'Obese');
+    document.getElementById('bmiStatus').textContent=bmiStatus;
+    document.getElementById('bmiStatus').style.color=bmi>=18.5&&bmi<25?'var(--green)':'var(--red)';
+    if(p.age&&p.gender){
+      const bmr=p.gender==='f'?(447.6+9.2*p.weight+3.1*p.height-4.3*p.age):(88.4+13.4*p.weight+4.8*p.height-5.7*p.age);
+      const tdee=Math.round(bmr*(p.activity||1.55));
+      document.getElementById('tdeeVal').textContent=tdee+' kcal';
+      const goalKcal=currentGoal==='muscle'?tdee+300:currentGoal==='fat'?tdee-400:tdee;
+      document.getElementById('goalKcalVal').textContent=goalKcal+' kcal';
+      document.getElementById('proteinNeedVal').textContent=Math.round(p.weight*2.2)+'g/Tag';
+    }
+    // Stats grid
+    const toGoal=p.goalWeight?Math.abs(p.weight-p.goalWeight):null;
+    document.getElementById('statsGrid').innerHTML=`
+      <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${p.weight||'–'}</div><div class="stat-lbl" data-de="Gewicht (kg)" data-en="Weight (kg)">${lang==='de'?'Gewicht (kg)':'Weight (kg)'}</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--purple)">${p.goalWeight||'–'}</div><div class="stat-lbl">${lang==='de'?'Zielgewicht (kg)':'Goal weight (kg)'}</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--orange)">${toGoal!==null?toGoal+'kg':'–'}</div><div class="stat-lbl">${lang==='de'?'Noch bis Ziel':'To goal'}</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--green)">${p.gymDays||'–'}</div><div class="stat-lbl">${lang==='de'?'Gym-Tage/Woche':'Gym days/week'}</div></div>`;
+  }
+}
+
+// ═══ INIT ═══
+renderBrowse();renderShop();renderSupps();renderTracker();renderProfile();
+document.getElementById('frGrams').addEventListener('input',updateFoodCalc);
+document.getElementById('barcodeFileInput').addEventListener('change',async function(e){
+  const file=e.target.files[0];if(!file)return;
+  document.getElementById('barcodeLoading').style.display='block';
+  document.getElementById('barcodeResult').style.display='none';
+  const reader=new FileReader();
+  reader.onload=async function(ev){
+    const b64=ev.target.result.split(',')[1];
+    try{
+      const txt=await callAI(`Identify this product from the image/barcode and return nutrition per 100g. ONLY valid JSON: {"name":"Product Name","protein":0,"carbs":0,"fat":0,"kcal":0}`,b64,file.type||'image/jpeg');
+      let d={};try{d=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(e){}
+      document.getElementById('barcodeLoading').style.display='none';
+      if(d.name){barcodeResultData=d;document.getElementById('brName').textContent=d.name;document.getElementById('brMacros').innerHTML=macroRow(d.protein,d.carbs,d.fat,d.kcal);document.getElementById('barcodeResult').style.display='block';}
+    }catch(err){document.getElementById('barcodeLoading').style.display='none';}
+  };reader.readAsDataURL(file);
+});
+</script>
+</body>
+</html>
